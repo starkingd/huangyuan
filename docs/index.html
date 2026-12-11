@@ -4,76 +4,130 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>荒原 | 像素风元素搜打撤</title>
-  <meta name="description" content="五分钟搜打撤。带上刻印闯入边境，搜物资、打领主，在倒计时归零前撤离。">
+  <meta name="description" content="刻印在手，五分钟深入遗迹。浏览《荒原》的刻印、撤离和修行系统，再看三段实机玩法。">
   <meta property="og:title" content="荒原">
-  <meta property="og:description" content="像素风元素搜打撤。浏览器直接试玩，Godot 源码开放。">
+  <meta property="og:description" content="古城早已成墟，刻印仍在生效。">
   <meta property="og:image" content="https://starkingd.github.io/huangyuan/media/swords.png">
-  <meta name="theme-color" content="#101a19">
+  <meta name="theme-color" content="#141613">
   <link rel="icon" href="media/icon.svg">
   <link rel="stylesheet" href="style.css">
+  <script src="motion.js" defer></script>
 </head>
 <body>
-  <header class="top">
-    <a class="brand" href="#top"><img src="media/icon.svg" width="32" height="32" alt=""> 荒原</a>
-    <nav aria-label="页面导航">
-      <a href="#watch">实机短片</a>
-      <a href="https://github.com/starkingd/huangyuan">GitHub ↗</a>
-    </nav>
+  <header class="top" id="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="#top"><img src="media/icon.svg" width="32" height="32" alt="">荒原</a>
+      <nav aria-label="页面导航">
+        <a href="#systems">游戏系统</a>
+        <a href="#watch">实机玩法</a>
+        <a href="https://github.com/starkingd/huangyuan">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
   </header>
-  <main id="top">
+  <main>
     <section class="hero" aria-labelledby="title">
-      <img class="hero-art" src="media/swords.png" width="1920" height="1080" alt="游戏实机：万剑归宗召唤剑龙">
-      <div class="hero-copy">
-        <p class="eyebrow"><span></span> 像素风 · 元素搜打撤</p>
+      <img class="hero-art" src="media/swords.png" width="1920" height="1080" fetchpriority="high" alt="万剑归宗：白色长剑在施法者身前列阵成龙">
+      <div class="wrap hero-copy">
+        <p class="eyebrow"><span class="mark"></span> 像素风 · 元素搜打撤</p>
         <h1 id="title">荒原</h1>
         <p class="tagline">古城早已成墟，刻印仍在生效。</p>
-        <p class="pitch">带上刻印闯入边境。搜物资、打领主，在五分钟归零前，把战利品带回家。</p>
+        <p class="pitch">带上刻印深入遗迹。搜物资、打领主，在五分钟内把战利品带回来。</p>
         <div class="actions">
-          <a class="primary" href="#watch">看 25 秒实机 <span aria-hidden="true">▶</span></a>
-          <a class="secondary" href="https://wuxing-bianjing-67026365.pages.dev/">浏览器试玩 <span aria-hidden="true">↗</span></a>
+          <a class="button primary" href="https://wuxing-bianjing-67026365.pages.dev/">浏览器试玩 <span aria-hidden="true">↗</span></a>
+          <a class="button secondary" href="#watch">看实机玩法 <span aria-hidden="true">↓</span></a>
         </div>
       </div>
-      <small class="stamp">实机画面 / 万剑归宗</small>
+      <p class="stamp">实机画面 · 万剑归宗</p>
     </section>
-    <section class="watch wrap" id="watch" aria-labelledby="watch-title">
-      <header class="section-title"><p class="eyebrow">01 / GAMEPLAY</p><h2 id="watch-title">25 秒看懂《荒原》</h2></header>
-      <video controls playsinline preload="none" width="960" height="540" poster="media/swords.png" aria-label="荒原实机：配装、铁墙化剑、万木行军、火矢引爆">
-        <source src="media/huangyuan-demo.mp4" type="video/mp4">
-        <a href="media/huangyuan-demo.mp4">打开实机短片（MP4）</a>
-      </video>
-      <div class="watch-meta">
-        <p>后勤配装 · 铁墙化剑 · 万木行军 · 火矢引爆</p>
-        <a href="https://wuxing-client-67026365.pages.dev/ElementalExpanse-Client.exe">下载 Windows 客户端 ↓</a>
+
+    <section class="systems" id="systems" aria-label="游戏系统">
+      <article class="chapter seals">
+        <div class="wrap chapter-inner">
+          <div class="chapter-copy">
+            <p class="eyebrow"><span>01</span> 刻印</p>
+            <h2>出门之前，<br>先配好你的刻印</h2>
+            <p>十二种元素，一至九转。主动刻印用来打伤害、控场或位移，被动刻印则改变角色的能力。用土墙堵路、用水流推怪，或者留一手空间位移脱身。</p>
+            <p class="detail">后勤处可保存出战方案，也能合成刻印、分解多余的非传奇刻印。</p>
+          </div>
+          <figure>
+            <img class="still" src="media/warehouse.png" width="1920" height="1080" loading="lazy" alt="后勤处显示角色属性、装备槽和一枚水系刻印的战斗效果">
+            <figcaption><span>后勤处</span><span>技能槽与属性详情</span></figcaption>
+          </figure>
+        </div>
+      </article>
+      <article class="chapter expedition">
+        <div class="wrap chapter-inner reverse">
+          <div class="chapter-copy">
+            <p class="eyebrow"><span>02</span> 搜打撤</p>
+            <h2>再搜一处，<br>还是现在撤？</h2>
+            <p>不同地图有各自的物资点和领主。独闯或和朋友组队，自己决定绕开营地、抢遗物，还是直奔领主。东西装进背包不算赢，赶到撤离点才算带回家。</p>
+            <p class="detail">苔原古道 · 赤砂双环 · 霜河渡口</p>
+          </div>
+          <figure>
+            <img class="still" src="media/route-map.png" width="1920" height="1080" loading="lazy" alt="出战地图赤砂双环，标出遗物箱、领主、书架和撤离门">
+            <figcaption><span>战区勘察</span><span>赤砂双环</span></figcaption>
+          </figure>
+        </div>
+      </article>
+      <article class="chapter cultivation">
+        <div class="wrap chapter-inner">
+          <div class="chapter-copy">
+            <p class="eyebrow"><span>03</span> 功法</p>
+            <h2>把这一局的收获，<br>留给下一局</h2>
+            <p>带回功法后，可择一修行。功法各自积累修为、强化不同元素；进阶时选词条，还能把自由点投到力量、智慧等基础属性上。</p>
+            <p class="detail">想先试刻印搭配，选全解锁试玩角色「万象行者」。</p>
+          </div>
+          <figure>
+            <img class="still" src="media/cultivation.png" width="1920" height="1080" loading="lazy" alt="离火真经的功法属性界面，显示力量、智慧和其他自由加点">
+            <figcaption><span>修行记录</span><span>功法属性分配</span></figcaption>
+          </figure>
+        </div>
+      </article>
+    </section>
+
+    <section class="showcase" id="watch" aria-labelledby="watch-title">
+      <div class="wrap">
+        <header class="showcase-heading">
+          <div><p class="eyebrow"><span>04</span> 实机</p><h2 id="watch-title">三种打法，三段实机</h2></div>
+          <button type="button" class="button flicker secondary" id="motion-toggle" hidden>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H6v14h3zM18 5h-3v14h3z"/></svg>
+            <span>暂停动图</span>
+          </button>
+        </header>
+        <div class="tactics">
+          <article class="tactic metal">
+            <p class="element">金系 <span>·</span> 地形与飞剑</p>
+            <h3>铁墙也能变成剑</h3>
+            <video width="864" height="354" muted loop playsinline controls preload="none" poster="media/iron-forge.png" src="media/iron-forge.mp4" aria-label="不同拆墙时机对回收剑数量的影响"></video>
+            <p>先立铁墙挡怪，再拆成白剑。左边抢先拆墙收了十把剑；右边等怪物砸断连接再拆，只收回五把。</p>
+          </article>
+          <article class="tactic wood">
+            <p class="element">木系 <span>·</span> 阵地与随从</p>
+            <h3>让种下的树站起来</h3>
+            <video width="816" height="494" muted loop playsinline controls preload="none" poster="media/forest-march.png" src="media/forest-march.mp4" aria-label="万木行军从固定树阵唤醒树兵攻击首领"></video>
+            <p>先把灵木种在地上。施放「万木行军」后，圈里的树会拔根而起，跟着你围攻首领。</p>
+          </article>
+          <article class="tactic fire">
+            <p class="element">火系 <span>·</span> 陷阱与引爆</p>
+            <h3>用一发火矢点燃烬种</h3>
+            <video width="960" height="540" muted loop playsinline controls preload="none" poster="media/fire-cinders.png" src="media/fire-cinders.mp4" aria-label="火矢穿过布下的烬种并引发爆炸"></video>
+            <p>把烬种放在敌人会经过的地方，等它靠近，再让火矢擦过烬种引爆。</p>
+          </article>
+        </div>
       </div>
     </section>
-    <section class="record wrap" id="field">
-      <header class="section-title"><p class="eyebrow">02 / FIELD NOTES</p><h2>战地实录</h2></header>
-      <div class="records">
-        <article>
-          <img src="media/expedition.png" width="1920" height="1080" loading="lazy" alt="霜河渡口地图里的首领与玩家">
-          <h3>五分钟撤离</h3>
-          <p>从不同的地图和难度出发，搜物资、挑战领主，决定何时见好就收。可以独闯，也能开房与朋友组队。</p>
-        </article>
-        <article>
-          <img src="media/void.png" width="956" height="440" loading="lazy" alt="玩家在战场上遥控独立移动的虚空球">
-          <h3>让刻印改变打法</h3>
-          <p>落剑可以留着封路、收成剑龙，也能踩着它引雷追敌。想控住一群怪物，就把「湮灭虚空」推到它们中间。</p>
-        </article>
-        <article>
-          <img src="media/warehouse.png" width="1920" height="1080" loading="lazy" alt="后勤处的刻印搜索、技能槽与属性详情">
-          <h3>带着收获回来</h3>
-          <p>整理刻印，挑选功法，换一套出战方案。第一次试玩也能选「万象行者」，直接体验全解锁刻印。</p>
-        </article>
-      </div>
-    </section>
-    <section class="source" aria-labelledby="source-title">
-      <div class="wrap source-inner">
-        <div><p class="eyebrow">03 / OPEN SOURCE</p><h2 id="source-title">试玩版源码开放</h2>
-        <p>Godot 工程、游戏资源和联机服务实现。现有试玩包内仍显示旧名「五行边境」，角色进度保存在当前设备。</p></div>
-        <a class="secondary" href="https://github.com/starkingd/huangyuan">查看源码与运行说明 <span aria-hidden="true">↗</span></a>
+
+    <section class="play" aria-labelledby="play-title">
+      <div class="wrap play-inner">
+        <div><p class="eyebrow"><span>05</span> 试玩版</p><h2 id="play-title">去荒原走一趟</h2>
+        <p>网页版支持键鼠和触屏，进度保存在当前设备。现有试玩包仍显示旧名「五行边境」。</p></div>
+        <div class="actions">
+          <a class="button primary" href="https://wuxing-bianjing-67026365.pages.dev/">浏览器试玩 <span aria-hidden="true">↗</span></a>
+          <a class="button secondary" href="https://wuxing-client-67026365.pages.dev/ElementalExpanse-Client.exe">Windows 客户端 <span aria-hidden="true">↓</span></a>
+        </div>
       </div>
     </section>
   </main>
-  <footer class="wrap"><span>荒原 · 开源试玩版</span><a href="https://github.com/starkingd">starkingd ↗</a></footer>
+  <footer class="wrap"><span>荒原 · 开源试玩版</span><div><a href="https://github.com/starkingd/huangyuan">查看 Godot 源码 ↗</a><a href="https://github.com/starkingd">starkingd ↗</a></div></footer>
 </body>
 </html>
