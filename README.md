@@ -2,9 +2,9 @@
 
 一款像素风元素搜打撤游戏的可玩原型。带上刻印进入地图，探索物资点、挑战领主，在五分钟内撤离。回到后勤处后，整理刻印和功法，再决定下一局带什么。
 
-**[游戏介绍](https://starkingd.github.io/huangyuan/)** · **[浏览器试玩](https://wuxing-bianjing-67026365.pages.dev/)** · **[Windows 客户端](https://wuxing-client-67026365.pages.dev/ElementalExpanse-Client.exe)**
+**[看 25 秒实机](https://starkingd.github.io/huangyuan/#watch)** · **[浏览器试玩](https://wuxing-bianjing-67026365.pages.dev/)** · **[Windows 客户端](https://wuxing-client-67026365.pages.dev/ElementalExpanse-Client.exe)**
 
-![《荒原》实机画面：万剑归宗](docs/media/swords.png)
+[![点击观看《荒原》实机短片](docs/media/swords.png)](https://starkingd.github.io/huangyuan/#watch)
 
 《荒原》原名《五行边境》。已有试玩包仍显示旧名，仍可使用原来的入口与存档。
 
