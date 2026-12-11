@@ -27,6 +27,10 @@ h1{font-size:4.7rem;line-height:1.13;margin-block:14px 6px;font-weight:850}
 .secondary{background:rgba(15,27,26,.76)}
 .secondary:hover{background:#29443d}
 .stamp{position:absolute;right:18px;bottom:15px;padding:5px 8px;background:#111b19;color:#d7e5d9;border:1px solid var(--line)}
+.watch{padding-block:35px 29px;border-bottom:1px solid var(--line)}
+.watch video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#0b1413;border:1px solid var(--line);border-radius:4px}
+.watch-meta{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 16px;margin-top:11px;font-size:.9rem;color:var(--muted)}
+.watch-meta a{color:var(--mint);text-decoration:underline;text-underline-offset:3px}
 .record{padding-block:35px 52px}
 h2{font-size:2rem;line-height:1.2;margin-block:6px 21px}
 .records{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
@@ -52,6 +56,6 @@ footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;paddin
   .stamp{right:12px;bottom:10px}
   .records{grid-template-columns:1fr}
   .source-inner{align-items:flex-start;flex-direction:column}
-  .record{padding-top:22px}
+  .record,.watch{padding-top:22px}
 }
 @media(max-width:350px){.top nav{gap:8px}.brand img{width:24px;height:24px}.actions{gap:7px}.actions a{padding-inline:7px;font-size:.84rem}}
