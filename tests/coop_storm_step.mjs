@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import {Expedition} from '../packaging/coop/expedition.mjs';
+import {sowRoomSwords} from '../packaging/coop/forge.mjs';
+
+const log=[], p=[500,500], far=[568,500];
+const room=new Expedition({spawn:p,gates:[],foes:[{id:0,kind:0,p:far,hp:100,speed:50}]},
+  [['a',[{id:32,uid:'step',rank:9}]],['b',[]]],(name,m)=>log.push([name,m]),()=>{},0);
+const arc={t:'apex_fx',art:'bolt_step',points:[p,far],stack:9};
+log.length=0;
+room.act('b',arc,100);
+room.act('a',{...arc,stack:5},120);
+room.act('a',{...arc,points:[p,[700,500]]},130);
+assert.equal(log.length,0);
+room.act('a',arc,140);
+assert.equal(log.length,1);
+assert.deepEqual(log[0].slice(0,1),['b']);
+assert.deepEqual(log[0][1].points,[p,far]);
+assert.equal(room.foes[0].hp,100,'A visual relay cannot deal damage');
+room.act('a',{t:'move',p:[535,500]},150);
+room.act('a',{t:'move',p:far},250);
+room.act('a',{t:'hit',id:0,amount:38},251);
+assert.equal(room.foes[0].hp,62);
+assert.deepEqual(room.players.get('a').p,far);
+sowRoomSwords(room,'b',[p,p],1,false,300);
+const [blade,other]=room.swords.map(s=>s.id);
+const foot={...arc,points:[far,p],blade};
+room.act('a',foot,600);
+room.act('b',foot,900);
+room.act('a',{...foot,points:[p,far]},910);
+assert.equal(room.swords.length,2,'Neither an airborne sword nor an unrelated endpoint can shatter');
+room.act('a',foot,920);
+room.act('a',foot,930);
+assert.deepEqual(room.swords.map(s=>s.id),[other],'Replays cannot break a different sword at the same position');
+assert.deepEqual(log.filter(([,m])=>m.t==='bolt_blade').map(([name])=>name).sort(),['a','b']);
+console.log('Storm step room: visible traverse and separate contact damage passed');

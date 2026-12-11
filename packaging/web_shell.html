@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#122420">
+  <title>五行边境</title>
+  $GODOT_HEAD_INCLUDE
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; background: #122420; color: #d9e9df; font-family: system-ui, sans-serif; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
+    #safe-frame { position: fixed; inset: env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px); visibility: hidden; pointer-events: none; }
+    #status { position: fixed; inset: 0; display: grid; align-content: center; justify-items: center; gap: 1rem; padding: 2rem; background: #122420; text-align: center; }
+    #status[hidden], [hidden] { display: none; }
+    @media (orientation: portrait) and (any-pointer: coarse) {
+      #status { inset: 0 auto auto 100%; width: 100vh; width: 100dvh; height: 100vw; transform-origin: top left; transform: rotate(90deg); }
+    }
+    h1, p { margin: 0; }
+    h1 { color: #f1c46f; }
+    progress { width: min(20rem, 80%); accent-color: #82cec4; }
+    button { background: #25403a; color: inherit; padding: .6rem 1.2rem; border: 1px solid #82cec4; font: inherit; }
+    html, body { overflow: hidden; overscroll-behavior: none; }
+  </style>
+</head>
+<body>
+  <canvas id="canvas" tabindex="0"></canvas>
+  <div id="safe-frame" aria-hidden="true"></div>
+  <section id="status" role="status"><h1>五行边境</h1><p id="notice">正在打开试玩版…</p><progress id="progress"></progress><button hidden id="retry">重新打开</button></section>
+  <script src="$GODOT_URL"></script>
+  <script>
+    const overlay = document.querySelector('#status'), notice = document.querySelector('#notice');
+    const canvas = document.querySelector('#canvas');
+    if (matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone) {
+      const tryLandscape=()=>screen.orientation?.lock?.('landscape')?.catch(()=>{});
+      tryLandscape();
+      canvas.addEventListener('pointerdown',tryLandscape,{once:true});
+    }
+    const safeFrame = document.querySelector('#safe-frame');
+    window.elementalSafeFrame = () => {
+      const c=canvas.getBoundingClientRect(), s=safeFrame.getBoundingClientRect(), v=window.visualViewport;
+      const x=v?.offsetLeft ?? 0, y=v?.offsetTop ?? 0;
+      const clip=(n,d)=>Math.min(1,Math.max(0,n/d));
+      return {left:clip(Math.max(s.left,x)-c.left,c.width),top:clip(Math.max(s.top,y)-c.top,c.height),
+        right:clip(Math.min(s.right,x+(v?.width ?? innerWidth))-c.left,c.width),bottom:clip(Math.min(s.bottom,y+(v?.height ?? innerHeight))-c.top,c.height)};
+    };
+    let frameUpdate=0;
+    function scheduleFrame() {
+      if (!frameUpdate) frameUpdate=requestAnimationFrame(()=>{frameUpdate=0;window.elementalFrameChanged?.();});
+    }
+    const resize=new ResizeObserver(scheduleFrame);
+    resize.observe(safeFrame); resize.observe(canvas);
+    window.addEventListener('orientationchange',scheduleFrame);
+    window.visualViewport?.addEventListener('resize',scheduleFrame);
+    window.visualViewport?.addEventListener('scroll',scheduleFrame);
+    // Capture each thumb independently, including releases outside the canvas.
+    if (window.PointerEvent) {
+      const contacts = new Map();
+      function send(phase, event) {
+        const rect = canvas.getBoundingClientRect();
+        window.elementalGamePointer?.(phase, (event.clientX-rect.left)/rect.width, (event.clientY-rect.top)/rect.height,event.pointerId,event.isPrimary);
+      }
+      function cancel(id) {
+        if (!contacts.has(id)) return;
+        const primary=contacts.get(id);
+        contacts.delete(id);
+        window.elementalGamePointer?.('cancel',0,0,id,primary);
+      }
+      function cancelAll() { for (const id of contacts.keys()) cancel(id); }
+      canvas.addEventListener('pointerdown', e => {
+        if (e.pointerType!=='touch') return;
+        if(e.isPrimary) cancelAll(); else cancel(e.pointerId);
+        contacts.set(e.pointerId,e.isPrimary);
+        if(e.isTrusted) canvas.setPointerCapture(e.pointerId);
+        send('down',e);
+      });
+      canvas.addEventListener('pointermove', e => { if (contacts.has(e.pointerId)) send('move',e); });
+      canvas.addEventListener('pointerup', e => {
+        if (contacts.delete(e.pointerId)) send('up',e);
+      });
+      for (const type of ['pointercancel','lostpointercapture']) {
+        canvas.addEventListener(type, e => cancel(e.pointerId));
+      }
+      window.addEventListener('blur',cancelAll);
+      window.addEventListener('orientationchange',cancelAll);
+      document.addEventListener('visibilitychange',() => { if (document.hidden) cancelAll(); });
+    }
+    const progress = document.querySelector('#progress'), retry = document.querySelector('#retry');
+    retry.onclick = () => location.reload();
+    function message(text) {
+      overlay.hidden = false;
+      notice.textContent = text;
+      progress.hidden = true;
+      retry.hidden = false;
+    }
+    async function launch(lock) {
+      if (!lock) return message('游戏已在另一窗口打开。请回到原窗口，或关闭它后重试。');
+      const missing = Engine.getMissingFeatures({threads: false});
+      if (missing.length) return message('此浏览器缺少运行游戏所需的功能：' + missing.join('、'));
+      window.elementalStorageLocked = true;
+      const engine = new Engine($GODOT_CONFIG);
+      let exited;
+      const lifetime = new Promise(resolve => { exited = resolve; });
+      try {
+        // Make the worker handle the FIRST engine and game-data downloads as well.
+        await engine.installServiceWorker();
+        const registration = await navigator.serviceWorker.ready;
+        if (!navigator.serviceWorker.controller) {
+          await new Promise((resolve, reject) => {
+            const timeout = setTimeout(() => reject(Error('Offline worker activation timed out')), 15000);
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+              clearTimeout(timeout); resolve();
+            }, {once:true});
+            registration.active.postMessage('claim');
+          });
+        }
+        notice.textContent = '正在载入游戏本体…';
+        await engine.startGame({
+          canvas: document.querySelector('canvas'),
+          onProgress(current, total) {
+            if (total > 0) { progress.max = total; progress.value = current; }
+          },
+          onExit() { message('已退出试玩版。'); exited(); }
+        });
+        overlay.hidden = true;
+        await lifetime;
+      } finally {
+        window.elementalStorageLocked = false;
+      }
+    }
+    if (!window.isSecureContext || !navigator.locks) {
+      message('请用新版 Safari 或其他现代浏览器，通过 HTTPS 打开试玩链接。');
+    } else {
+      navigator.locks.request('elemental-expanse-local-saves', {ifAvailable: true}, launch)
+        .catch(error => { console.error(error); message('游戏未能启动，请检查网络或浏览器设置后重试。'); });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import {Expedition} from '../packaging/coop/expedition.mjs';
+
+const p=[500,500],log=[];
+const room=new Expedition({spawn:p,gates:[],map:0,foes:[{kind:2,id:0,p:[560,500],hp:30,speed:0}]},[['a',[]],['b',[]]],(who,m)=>log.push([who,m]),()=>{},0);
+const veil=(x,ttl=1,r=40,id=1)=>[id,x,500,r,ttl];
+const move=(t,veils,shade=0)=>room.act('a',{t:'move',p,veils,shade},t);
+const snapshot=now=>{room.tick(.1,now);return log.findLast(([who,m])=>who==='b'&&m.t==='state')[1];};
+move(100,[veil(500)]);
+assert.deepEqual(snapshot(100).veils,[['a',500,500,40,1]]);
+assert.ok(!room.foes[0].wind,'All players in a distant shared veil are screened from new attacks');
+move(300,[veil(516,3,110)]);
+assert.deepEqual(snapshot(300).veils,[['a',516,500,40,.8]],'Moving the same veil never creates, widens or renews it');
+assert.deepEqual(snapshot(300).shades,[['a',0]]);
+move(1101,[veil(522,3)]);
+assert.ok(!snapshot(1101).veils&&room.foes[0].wind,'At expiry the enemy reacquires the party');
+move(1150,[veil(510,3)]);
+assert.ok(!snapshot(1150).veils,'An expired serial cannot resurrect');
+move(1200,[veil(510,2,40,2)]);
+snapshot(1740);
+assert.ok(log.some(([,m])=>m.t==='hurt'),'A veil cannot undo an already committed strike');
+move(1850,[]);assert.ok(!snapshot(1850).veils);
+room.foes[0].next=0;room.foes[0].p=[526,500];
+move(2300,[veil(510,1,40,3)]);snapshot(2300);
+assert.ok(room.foes[0].wind,'Close enemies still see through a shared veil');
+console.log('Shared veil ownership, movement, expiry and observation checks passed.');

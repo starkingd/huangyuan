@@ -1,0 +1,14 @@
+.godot/
+.wrangler/
+build/
+node_modules/
+.env*
+.dev.vars*
+*.tmp
+*.log
+*.pfx
+*.pem
+*.key
+*.cfg
+!export_presets.cfg
+!demo/full_unlock.cfg
