@@ -11,4 +11,4 @@ node_modules/
 *.key
 *.cfg
 !export_presets.cfg
-!demo/full_unlock.cfg
+!game/demo/full_unlock.cfg
