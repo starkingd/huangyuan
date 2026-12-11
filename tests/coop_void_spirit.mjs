@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import {Expedition} from '../packaging/coop/expedition.mjs';
+const p=[500,500],seal={id:37,rank:9,node:2,uid:'v'};
+const log=[],room=new Expedition({spawn:p,gates:[],foes:[{id:0,p:[535,500],hp:200},{id:1,p,hp:0}],scenery:[[1,505,510,0,0]]},
+  [['a',[seal]],['b',[{...seal,uid:'b'}]],['c',[]]],(name,m)=>log.push([name,m]),()=>{},0);
+const pulse={t:'void_pulse',uid:'v',seq:1,rank:9,p,r:48,damage:26};
+room.act('c',pulse,100);
+assert.equal(room.foes[0].hp,200);
+room.act('a',pulse,101);
+assert.equal(room.foes[0].hp,174);
+assert.deepEqual(room.foes[0].p,[511,500]);
+assert.equal(log.find(([,m])=>m.t==='void_wave')[1].growth,4);
+room.act('a',pulse,170);
+assert.equal(room.foes[0].hp,174);
+room.act('b',{...pulse,uid:'b'},200);
+assert.equal(log.filter(([,m])=>m.t==='void_wave').at(-1)[1].growth,0);
+room.act('a',pulse,610);
+assert.equal(room.scenery.size,0);
+assert.equal(log.filter(([,m])=>m.t==='void_wave').at(-1)[1].growth,6);
+room.players.get('a').p=[1200,800];
+room.scenery.set(2,{p,hp:10});
+room.act('a',pulse,1111);
+assert.equal(room.scenery.size,0,'A parked orb still consumes nearby scenery when the owner is far away');
+const before=log.length;
+room.act('a',{...pulse,p:[1200,800]},1611);
+assert.equal(log.length,before,'An existing orb cannot teleport to its distant owner');
+console.log('Shared void damage, pull and exclusive corpse/obstacle growth passed');
