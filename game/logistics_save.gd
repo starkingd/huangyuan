@@ -21,6 +21,29 @@ var data := {"route_version":2,"vault": [], "plan": ["", "", "", "", ""], "last"
 var salvage_receipt := {}
 var showcase_stock:Array=[]
 var showcase_pages:Array=[]
+var cloud=null
+const MAX_TOY_BYTES:=8*1024*1024
+
+func open_toy(bridge) -> Error:
+	if error!=OK:return error
+	# Restore before initializing an empty vault or settling an interrupted raid.
+	# Use binary variants so IDs, ratios and typed arrays survive the round trip.
+	if bridge!=null and bridge.snapshot!="":
+		var packed:=Marshalls.base64_to_raw(bridge.snapshot)
+		if packed.is_empty():return ERR_FILE_CORRUPT
+		var decoded:=packed.decompress_dynamic(MAX_TOY_BYTES,FileAccess.COMPRESSION_DEFLATE)
+		if decoded.is_empty():return ERR_FILE_CORRUPT
+		var restored:Variant=bytes_to_var(decoded)
+		if not valid(restored):return ERR_FILE_CORRUPT
+		if restored!=data or not FileAccess.file_exists(path):
+			var result:=commit(restored)
+			if result!=OK:return result
+	elif not FileAccess.file_exists(path):
+		var result:=commit(data.duplicate(true))
+		if result!=OK:return result
+	cloud=bridge
+	if cloud!=null:cloud.ready()
+	return OK
 
 func _init(save_path: String, item_count: int) -> void:
 	path = save_path
@@ -225,8 +248,15 @@ func commit(next: Dictionary) -> Error:
 	if result == OK:
 		result = DirAccess.rename_absolute(temp_path, path)
 	if result == OK:
+		var raid_boundary:bool=data.pending.is_empty()!=next.pending.is_empty()
 		data = next
 		salvage_receipt = {}
+		if cloud!=null:
+			var raw:=var_to_bytes(data)
+			if raw.size()<=MAX_TOY_BYTES:
+				cloud.save(Marshalls.raw_to_base64(raw.compress(FileAccess.COMPRESSION_DEFLATE)),raid_boundary)
+			else:
+				cloud.oversize()
 	return result
 
 func find_item(uid: String) -> Dictionary:

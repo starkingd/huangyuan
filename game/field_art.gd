@@ -119,6 +119,34 @@ const FOE_COLORS := [Color("#a76a75"),Color("#8a7ab8"),Color("#d38954"),Color("#
 
 var game
 var shard_colors := {}
+var stage
+var floor_material:ShaderMaterial
+var floor_rect:ColorRect
+
+func refresh_stage()->void:
+	if DisplayServer.get_name()=="headless" or OS.has_feature("web"):return
+	if stage==null:
+		# The lightweight Toy export omits the desktop 3D renderer and textures.
+		stage=load("res://art/battle_stage.gd").new()
+		add_child(stage)
+		stage.setup(self)
+		floor_rect=ColorRect.new()
+		floor_rect.show_behind_parent=true
+		floor_rect.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		floor_material=ShaderMaterial.new()
+		floor_material.shader=load("res://art/valley.gdshader")
+		floor_material.set_shader_parameter("stone",load("res://art/gravel.png"))
+		floor_rect.material=floor_material
+		add_child(floor_rect)
+	var area:=PhoneFrame.bounds
+	floor_rect.position=area.position
+	floor_rect.size=area.size
+	floor_material.set_shader_parameter("terrain",game.terrain)
+	floor_material.set_shader_parameter("origin",game.camera.round()+area.position)
+	floor_material.set_shader_parameter("extent",area.size)
+	floor_material.set_shader_parameter("region",game.active_map)
+	floor_material.set_shader_parameter("clock",game.clock)
+	stage.refresh()
 
 func _ready() -> void:
 	for spec in preload("res://seal_catalog.gd").ITEMS:
@@ -156,7 +184,7 @@ func _draw() -> void:
 	var axis_x: Vector2 = game.project(Vector2.RIGHT) - origin
 	var axis_y: Vector2 = (game.project(Vector2.DOWN) - origin) / game.FLAT.y
 	draw_set_transform_matrix(Transform2D(axis_x, axis_y, origin - game.camera.round()))
-	draw_texture(game.terrain, Vector2.ZERO)
+	if stage==null:draw_texture(game.terrain, Vector2.ZERO)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	if game.sap.stock>0 and game.sap.guide!=Vector2.INF:
 		var guide:Vector2=game.sap.guide
@@ -280,7 +308,7 @@ func _draw() -> void:
 		var p := at(prop.p)
 		if PhoneFrame.extend(Rect2(-65,-20,610,375)).has_point(p):
 			if prop.kind > 1:
-				draw_prop(p, prop)
+				if stage==null:draw_prop(p, prop)
 			else:
 				layers.append({"y": p.y, "p": p, "kind": "prop", "item": prop})
 	for chest in game.chests:
@@ -320,11 +348,21 @@ func _draw() -> void:
 	layers.append({"y": hero.y+flight_height(game.wing_pose_time())*2.25, "p": hero, "kind": "hero", "item": {}})
 	layers.sort_custom(func(a, b): return a.y < b.y)
 	var medicine: Dictionary = game.pending_mends()
+	if stage!=null:
+		for entry in layers:
+			if entry.kind in ["prop","walking_tree","hero","enemy","chest","wall"]:
+				var span:=21. if entry.kind=="prop" else (18. if entry.item.get("boss",false) else 11.)
+				for i in 4:
+					draw_set_transform(entry.p+Vector2(-2-i*1.6,1),-.18,Vector2(1,.48))
+					draw_circle(Vector2.ZERO,span*(.78+i*.24),Color("#0c162737"),true,-1,true)
+				draw_set_transform(Vector2.ZERO)
+		draw_texture_rect(stage.get_texture(),PhoneFrame.bounds,false)
 	for entry in layers:
+		if stage!=null and entry.kind in ["walking_tree","chest","drop","mote","defeat","ally"]:continue
 		match entry.kind:
 			"walking_tree":draw_walking_tree(entry.p,entry.item)
 			"prop":
-				draw_prop(entry.p,entry.item)
+				if stage==null:draw_prop(entry.p,entry.item)
 				if entry.item.has("plant_rank"):
 					var k:Vector2=entry.p-Vector2(0,29)
 					draw_polyline(PackedVector2Array([k+Vector2(-4,-2),k,k+Vector2(4,-5)]),Color("#dbf9a9"),2)
@@ -383,7 +421,11 @@ func _draw() -> void:
 				var tint := Color("#b0a2f5",0.4) if game.blink_clear(entry.item.p) else Color("#f48d7b",0.42)
 				sprite(HERO, {"o": tint.darkened(0.42), "T": tint, "t": tint.lightened(0.2), "S": tint, "s": tint, "R": tint, "r": tint}, entry.p, entry.item.face, 2)
 	game.swords.draw(self)
-	if game.void_ball.rank>0:game.void_ball.paint(self,game.void_ball.pos,game.void_ball.reach(),game.clock)
+	game.forest.draw_order(self)
+	game.basic.draw(self)
+	if game.void_ball.rank>0:
+		if stage==null:game.void_ball.paint(self,game.void_ball.pos,game.void_ball.reach(),game.clock)
+		else:aim_ring(game.void_ball.pos,game.void_ball.reach(),Color("#a3aaff99"))
 	for v in game.void_ball.allies.values():
 		if game.clock<v.until:game.void_ball.paint(self,v.p,v.r,game.clock)
 	for who in game.vigils:
@@ -409,9 +451,10 @@ func _draw() -> void:
 		if caster.has("weave") and caster.hp>0 and caster.weave.ally.hp>0:
 			draw_weave(caster)
 	for field in game.floods:
-		if field.get("hostile",false) and not field.get("blast",false):
+		if stage==null and field.get("hostile",false) and not field.get("blast",false):
 			draw_ember_flight(field)
 	for shot in game.shots:
+		if stage!=null:break
 		var p := at(shot.p) - Vector2(0, 8)
 		var color: Color = shot.color
 		var dir: Vector2 = (game.project(shot.p+shot.dir)-game.project(shot.p)).normalized()
@@ -442,7 +485,7 @@ func _draw() -> void:
 		for side in [-1,1]:
 			var tail: Vector2 = center+dir.orthogonal()*side*3
 			draw_line(tail.round(),(tail-dir*13).round(),Color(ink,0.63),1)
-		draw_disc(center,game.clock*18,ink)
+		if stage==null:draw_disc(center,game.clock*18,ink)
 	for arc in game.arcs:
 		if arc.has("feather"):
 			draw_wind_ribbon(arc.points,arc.ttl/.48)
@@ -2083,6 +2126,10 @@ func draw_seal_token(center: Vector2, c: Color) -> void:
 	px(center.x-1,center.y-2,1,2,Color("#fff1bb"))
 
 func draw_wall(p: Vector2, item: Dictionary) -> void:
+	if stage!=null:
+		draw_rect(Rect2(p-Vector2(6,24),Vector2(12,3)),INK)
+		draw_rect(Rect2(p-Vector2(5,23),Vector2(10*clampf(item.hp/item.max_hp,0.,1.),1)),GOLD)
+		return
 	var w := 12.0
 	var h := 9.0
 	var x := p.x - w / 2
@@ -2191,7 +2238,7 @@ func draw_master_clock(p:Vector2) -> void:
 
 func draw_hero(p: Vector2) -> void:
 	var lift := flight_height(game.wing_pose_time())
-	oval(p + Vector2(0, 1), 12-lift*0.3, 5-lift*0.10, SHADE)
+	if stage==null:oval(p + Vector2(0, 1), 12-lift*0.3, 5-lift*0.10, SHADE)
 	if game.passive_totals.get("clock_rank",0)==9:draw_master_clock(p)
 	var bob := int(game.walking and sin(game.stride*2) > 0)
 	var hit: float = game.flinch/game.FLINCH_SPAN
@@ -2228,7 +2275,7 @@ func draw_hero(p: Vector2) -> void:
 	if hit>0:
 		var recoil := sin((1-hit)*PI)
 		body += (game.impact_dir*4*recoil+Vector2(0,2*recoil)).round()
-	if game.gesture > 0:
+	if game.gesture > 0 and game.gesture_kind!="basic":
 		match game.gesture_kind:
 			"shot": body -= (dir * (1.0-t)*3).round()
 			"plant": body.y += roundf(4*accent)
@@ -2256,12 +2303,12 @@ func draw_hero(p: Vector2) -> void:
 			for i in 3:
 				var a := TAU*i/3.0+life
 				draw_arc(body-Vector2(0,14),15+(1-life)*3,a,a+1.3,8,Color(Color("#ff99ab"),life),2)
-	draw_mantle(body,face,game.gait_clock,running or game.walking)
+	if stage==null:draw_mantle(body,face,game.gait_clock,running or game.walking)
 	var coat := Color("#334a64")
 	if covered:
 		coat = Color("#604968") if revealed else Color("#494364")
 		light = Color("#ccbbec").lerp(light,hit)
-	sprite(pose, {"o": INK, "T": coat.lerp(Color("#e2a49b"),hit*0.65), "t": light, "S": Color("#eecc9d"), "s": Color("#bf875e"), "R": Color("#ad4e39"), "r": Color("#f39254")}, body, face, 2)
+	if stage==null:sprite(pose, {"o": INK, "T": coat.lerp(Color("#e2a49b"),hit*0.65), "t": light, "S": Color("#eecc9d"), "s": Color("#bf875e"), "R": Color("#ad4e39"), "r": Color("#f39254")}, body, face, 2)
 	if covered:
 		var eye := body-Vector2(0,38)
 		var lid := PackedVector2Array([eye+Vector2(-6,0),eye+Vector2(-3,2),eye+Vector2(3,2),eye+Vector2(6,0)])
@@ -2304,7 +2351,7 @@ func draw_hero(p: Vector2) -> void:
 			var bead := body+Vector2(cos(angle)*14,-12+sin(angle)*6)
 			px(bead.x-2,bead.y-1,4,4,Color("#af4058"))
 			px(bead.x-1,bead.y-2,2,3,Color("#ffc1b4"))
-	if game.gesture > 0:
+	if game.gesture > 0 and game.gesture_kind!="basic":
 		var elbow := body+Vector2(3*face,-14)
 		var palm := elbow+dir*(6+9*(1-t))
 		match game.gesture_kind:
@@ -2546,6 +2593,23 @@ func draw_guise(p:Vector2,form:Dictionary,face:int,moving:bool) -> void:
 	draw_enemy(p,skin,{},true)
 
 func draw_enemy(p: Vector2, enemy: Dictionary, medicine: Dictionary, disguised:=false) -> void:
+	if stage!=null and not disguised:
+		var chief:bool=enemy.get("boss",false)
+		var condition:String=enemy.get("field_status","")
+		if condition!="":draw_unit_control(p,condition,chief)
+		if enemy.has("lance"):draw_lance_lane(enemy)
+		if game.raised_shield(enemy):draw_guard_arc(enemy)
+		var source:=p-Vector2(0,16)
+		if enemy.has("siphon"):
+			draw_dashed_line(source,at(game.player)-Vector2(0,15),Color("#91ddf2"),1,4)
+		if enemy.has("glean"):
+			var pickup:=at(enemy.glean.mote.p)-Vector2(0,mote_lift(enemy.glean.mote))
+			draw_dashed_line(source,pickup,Color("#9acbc4"),1,3)
+		if medicine.has(enemy.id):
+			var target:=at(medicine[enemy.id].p)-Vector2(0,12)
+			draw_dashed_line(source,target,TEAL,1,3)
+		draw_foe_bars(p-Vector2(0,18 if chief else 1),enemy,medicine)
+		return
 	oval(p + Vector2(1, 1), 12, 5, SHADE)
 	var bob := roundf(sin(game.clock * 4 + enemy.phase)*0.55 + absf(sin(enemy.get("stride",0.0)))*0.65)
 	var color := foe_color(enemy)
@@ -2677,25 +2741,12 @@ func draw_enemy(p: Vector2, enemy: Dictionary, medicine: Dictionary, disguised:=
 			px(shield.x-6,shield.y-6,12,15,INK)
 			px(shield.x-4,shield.y-4,8,10,color.lightened(0.3))
 			px(shield.x-1,shield.y-3,2,8,color.darkened(0.35))
-			if game.raised_shield(enemy):
-				var rim := PackedVector2Array()
-				for i in 13:
-					var ray: Vector2 = enemy.swing.dir.rotated(lerpf(-game.BASH.arc,game.BASH.arc,i/12.0))
-					rim.append(at(enemy.p+ray*14)-Vector2(0,9))
-				draw_polyline(rim,INK,4)
-				draw_polyline(rim,Color("#a7e2f2"),2)
+			if game.raised_shield(enemy):draw_guard_arc(enemy)
 		5:
 			var tip := p+Vector2(enemy.face*18,-19)
 			draw_line(p+Vector2(-enemy.face*5,-7),tip,INK,3)
 			draw_line(tip-Vector2(enemy.face*5,-3),tip,GOLD,2)
-			if enemy.has("lance"):
-				var lance: Dictionary = enemy.lance
-				var dest: Vector2 = enemy.p+lance.dir*lance.left
-				var shade := Color("#ff9457") if lance.wind > 0 else Color("#fff2c8")
-				for s in [-1,1]:
-					var side: Vector2 = lance.dir.orthogonal()*s*12
-					draw_line(at(enemy.p+side),at(dest+side),Color(shade,0.65))
-				aim_arrow(enemy.p,dest,shade,true)
+			if enemy.has("lance"):draw_lance_lane(enemy)
 		6:
 			var focus := p+Vector2(enemy.face*11,-21+bob)
 			draw_line(focus+Vector2(0,14),focus,INK,3)
@@ -2732,6 +2783,26 @@ func draw_enemy(p: Vector2, enemy: Dictionary, medicine: Dictionary, disguised:=
 					draw_line(chest+dir*(25-12*glow),chest+dir*(28-9*glow),Color(GOLD,glow),2)
 		p.y -= 23
 	if disguised:return
+	draw_foe_bars(p,enemy,medicine)
+
+func draw_guard_arc(enemy:Dictionary)->void:
+	var rim:=PackedVector2Array()
+	for i in 13:
+		var ray:Vector2=enemy.swing.dir.rotated(lerpf(-game.BASH.arc,game.BASH.arc,i/12.0))
+		rim.append(at(enemy.p+ray*14)-Vector2(0,9))
+	draw_polyline(rim,INK,4)
+	draw_polyline(rim,Color("#a7e2f2"),2)
+
+func draw_lance_lane(enemy:Dictionary)->void:
+	var lance:Dictionary=enemy.lance
+	var dest:Vector2=enemy.p+lance.dir*lance.left
+	var shade:=Color("#ff9457") if lance.wind>0 else Color("#fff2c8")
+	for s in [-1,1]:
+		var side:Vector2=lance.dir.orthogonal()*s*12
+		draw_line(at(enemy.p+side),at(dest+side),Color(shade,.65))
+	aim_arrow(enemy.p,dest,shade,true)
+
+func draw_foe_bars(p:Vector2,enemy:Dictionary,medicine:Dictionary)->void:
 	if game.guise.get("rank",0)>=8 and game.guise.seen.has(enemy.get("id",-1)):
 		var eye:=p+Vector2(19,-32)
 		var eyelid:=PackedVector2Array([eye+Vector2(-5,0),eye+Vector2(-2,-3),eye+Vector2(2,-3),eye+Vector2(5,0),eye+Vector2(2,3),eye+Vector2(-2,3),eye+Vector2(-5,0)])
@@ -2917,6 +2988,8 @@ func draw_hour_dial(plan:Dictionary,rank:int,color:Color)->void:
 	draw_string(game.hud.type,tip+Vector2(4,10),msg,HORIZONTAL_ALIGNMENT_LEFT,-1,8,bad if plan.error!="" else color)
 
 func draw_aim(chain_order: Array, overlay_aim: Dictionary) -> void:
+	if game.armed_item.is_empty() and game.queued_cast.is_empty() and not Input.is_key_pressed(KEY_SHIFT):
+		if game.basic.remaining>0 or game.basic.pending.is_finite() or game.basic.held:return
 	var mouse: Vector2 = game.touch_point if game.touch_controls else get_global_mouse_position()
 	if game.touch_controls and game.armed_item.is_empty() and game.queued_cast.is_empty():
 		return

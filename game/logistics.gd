@@ -907,7 +907,7 @@ func _draw() -> void:
 		button(MOBILE_NEXT,"›")
 		button(MOBILE_INFO,"详")
 	else:
-		label("五行边境", 80, 23, 9, SOFT)
+		label("荒原" if OS.has_feature("huangyuan_3d") or OS.has_feature("bili_toy") else "五行边境", 80, 23, 9, SOFT)
 	if not mobile_detail.is_empty():
 		draw_skill_detail(mobile_detail,Vector2(240,134))
 	for i in MODES.size():

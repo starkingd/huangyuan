@@ -132,6 +132,9 @@ func _ready() -> void:
 	party_controls.append(button("复制房间号",22,161,120,func(): copy_text(room_id,"已复制房间号")))
 	place(status,22,204,436,49)
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if OS.has_feature("huangyuan_3d") or OS.has_feature("bili_toy"):
+		set_process(false)
+		return
 	var path: String = game.profile_path+".coop"
 	if get_tree().has_meta("client_account"):
 		var session:Dictionary=get_tree().get_meta("client_account")
@@ -164,6 +167,7 @@ func copy_text(value:String,msg:String) -> void:
 		status.text = msg
 
 func open() -> void:
+	if OS.has_feature("huangyuan_3d") or OS.has_feature("bili_toy"):return
 	game.logistics.search.hide()
 	box.show()
 	if account.is_empty():

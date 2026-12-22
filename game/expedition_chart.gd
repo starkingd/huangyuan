@@ -17,6 +17,10 @@ const NOTES := {
 var index := 0
 var difficulty := 0
 var departing := false
+var equipment:=0
+
+func weapon_rect(i:int)->Rect2:
+	return Rect2(258+i*52,155,48,20)
 var departure_mana := ""
 var layout := {}
 var sites: Array[Dictionary] = []
@@ -48,6 +52,7 @@ func select(i: int) -> void:
 
 func open(deploy_after := false) -> void:
 	departing = deploy_after
+	equipment=game.basic.kind
 	departure_mana = ""
 	if departing:
 		var kit: Dictionary = game.prepared_traits()
@@ -67,6 +72,7 @@ func close(apply: bool) -> void:
 	hide()
 	game.logistics.search.visible = true
 	if apply and departing:
+		game.basic.kind=equipment
 		game.deploy()
 
 func difficulty_rect(i: int) -> Rect2:
@@ -97,6 +103,12 @@ func target(site: Dictionary) -> Dictionary:
 func click(p: Vector2, key: int) -> void:
 	if key!=MOUSE_BUTTON_LEFT:
 		return
+	if departing and not game.touch_controls:
+		for i in game.basic.NAMES.size():
+			if weapon_rect(i).has_point(p):
+				equipment=i
+				queue_redraw()
+				return
 	for i in game.Maps.DIFFICULTIES.size():
 		if difficulty_rect(i).has_point(p):
 			difficulty = i
@@ -109,7 +121,7 @@ func click(p: Vector2, key: int) -> void:
 	if APPLY.has_point(p) or CANCEL.has_point(p):
 		close(APPLY.has_point(p))
 		return
-	if departing and PARTY.has_point(p):
+	if departing and not OS.has_feature("huangyuan_3d") and not OS.has_feature("bili_toy") and PARTY.has_point(p):
 		game.chosen_map=index
 		game.chosen_difficulty=difficulty
 		hide()
@@ -186,7 +198,15 @@ func _draw() -> void:
 	label("守区首领  /  "+boss_name(),259,126,10,EMBER)
 	label(DOSSIERS[index][1],259,141,9,WHITE)
 	var guards := "巡刃 · 裂岩匠" if index==0 else "%s · %s"%[game.BiomeFoes.FORMS[game.BiomeFoes.species(index,0,false)].name,game.BiomeFoes.FORMS[game.BiomeFoes.species(index,1,false)].name]
-	label("营地守军  /  "+guards,259,162,9,SOFT)
+	if departing and not game.touch_controls:
+		for i in game.basic.NAMES.size():
+			var slot:=weapon_rect(i)
+			var ink:Color=game.basic.COLORS[i] if equipment==i else SOFT
+			panel(slot.position.x,slot.position.y,slot.size.x,slot.size.y,ink if equipment==i else LINE)
+			center(game.basic.NAMES[i],slot.get_center().x,169,9,ink)
+		label(game.basic.HINTS[equipment],259,190,8,GOLD)
+	else:
+		label("营地守军  /  "+guards,259,162,9,SOFT)
 	var rule: Dictionary = game.Maps.DIFFICULTIES[difficulty]
 	label("敌方生命 ×%.2f   伤害 ×%.2f"%[rule.hp,rule.damage],259,211,8,SOFT)
 	label("书架功法 %d%%   首领额外掉宝 %d%%"%[roundi(rule.scroll*100),roundi(rule.bonus*100)],259,223,8,GOLD)
@@ -195,7 +215,7 @@ func _draw() -> void:
 	else:
 		label(departure_mana,22,229,8,GOLD)
 	var kinds := ["spawn","relic","archive","gate","pool","crystal"]
-	for i in kinds.size():
+	for i in (0 if departing and not game.touch_controls else kinds.size()):
 		var p := Vector2(263+(i%3)*70,181+floori(i/3.0)*16)
 		symbol(kinds[i],p)
 		label(["出生","遗物箱","书架","撤离门","回能泉","晶簇"][i],p.x+7,p.y+3,8,SOFT)
@@ -209,6 +229,6 @@ func _draw() -> void:
 	for rect in [CANCEL,APPLY]:
 		panel(rect.position.x,rect.position.y,rect.size.x,rect.size.y,MINT if rect==APPLY else LINE)
 		center(("单人出发" if departing else "选定战区") if rect==APPLY else "取消",rect.get_center().x,247,9)
-	if departing:
+	if departing and not OS.has_feature("huangyuan_3d") and not OS.has_feature("bili_toy"):
 		panel(PARTY.position.x,PARTY.position.y,PARTY.size.x,PARTY.size.y,GOLD)
 		center("联机组队",PARTY.get_center().x,247,9,GOLD)

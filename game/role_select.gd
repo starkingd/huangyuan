@@ -18,6 +18,14 @@ var music := preload("res://music_director.gd").new()
 var preview_sound := AudioStreamPlayer.new()
 
 func _ready() -> void:
+	if OS.has_feature("huangyuan_3d"):
+		get_window().title="荒原 · 开发版"
+		# Older launchers don't pass --screen. Only place the window on first entry.
+		if not get_tree().has_meta("display_selected") and DisplayServer.get_name()!="headless":
+			get_tree().set_meta("display_selected",true)
+			var primary:=DisplayServer.get_primary_screen()
+			if DisplayServer.get_screen_count()>1 and get_window().current_screen==primary:
+				get_window().current_screen=1 if primary==0 else 0
 	touch_controls = DisplayServer.is_touchscreen_available()
 	super._ready()
 	for i in Roles.PATHS.size():
@@ -129,8 +137,8 @@ func _draw() -> void:
 	box(0,0,480,270,Color("#122420"))
 	box(0,0,480,46,Color("#182d29"))
 	box(20,45,440,1,LINE)
-	label("五行边境",20,32,22,GOLD)
-	label("试玩版",124,31,10,SOFT)
+	label("荒原" if OS.has_feature("huangyuan_3d") else "五行边境",20,32,22,GOLD)
+	label("开发版" if OS.has_feature("huangyuan_3d") else "试玩版",76 if OS.has_feature("huangyuan_3d") else 124,31,10,SOFT)
 	settings_button(SETUP)
 	label("选择角色",21,61,10,WHITE)
 	label("本地存档",419,61,9,SOFT)

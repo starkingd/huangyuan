@@ -3,8 +3,12 @@ config_version=5
 
 [application]
 config/name="Elemental Expanse"
+config/name.huangyuan_3d="Huangyuan 3D"
+config/name.bili_toy="荒原"
 config/icon="res://icon.svg"
 run/main_scene="res://client_login.tscn"
+run/main_scene.huangyuan_3d="res://role_select.tscn"
+run/main_scene.bili_toy="res://main.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")
 
 [autoload]

@@ -219,8 +219,11 @@ func pointer(p: Vector2, down: bool) -> void:
 	elif SAMPLE.has_point(p):
 		game.cue("alarm_disc")
 	elif ROLES.has_point(p) and game.state=="logistics" and game.profile.data.pending.is_empty():
-		close(false)
-		get_tree().change_scene_to_file.call_deferred("res://role_select.tscn")
+		if OS.has_feature("bili_toy"):
+			if game.profile.cloud!=null:game.profile.cloud.retry()
+		else:
+			close(false)
+			get_tree().change_scene_to_file.call_deferred("res://role_select.tscn")
 	elif EXIT.has_point(p):
 		dragging = false
 		if game.state=="pause" and not game.profile.data.pending.is_empty():
@@ -243,7 +246,14 @@ func _draw() -> void:
 	panel(101,13,278,236,GOLD)
 	label("设置",120,36,15,GOLD)
 	if game.state=="logistics" and game.profile.data.pending.is_empty() and not error_note:
-		end_button(ROLES,"切换角色",MINT)
+		if not OS.has_feature("bili_toy"):
+			end_button(ROLES,"切换角色",MINT)
+		elif game.profile.cloud==null:
+			label("本机存档",246,36,10,SOFT)
+		else:
+			var status:String=game.profile.cloud.status
+			var failed:=status in ["同步失败","进度冲突","云空间不足"]
+			end_button(ROLES,"重试同步" if status=="同步失败" else status,EMBER if failed else MINT)
 	if game.touch_controls:
 		label("常规：按住滑动瞄准，松手施放",120,105,10,WHITE)
 		label("快捷：触碰时沿角色朝向施放",120,121,10,SOFT)

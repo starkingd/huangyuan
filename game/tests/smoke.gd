@@ -1298,7 +1298,7 @@ func check_mobility_landings(field: Node, path: String, capture: bool) -> void:
 		var frame: float = 64.1/field.movement_speed()/n
 		for j in n:
 			field.advance_movement(frame)
-		check(field.wind_prints.size()==4 and is_equal_approx(field.stride,fmod(64*0.32,TAU)),"Corner gait uses the full distance walked, not the diagonal chord")
+		check(field.wind_prints.size()==4 and is_equal_approx(field.stride,fmod(64*field.STRIDE_RATE,TAU)),"Corner gait uses the full distance walked, not the diagonal chord")
 		for i in field.wind_prints.size():
 			var step: Dictionary = field.wind_prints[i]
 			var d: float = (i+1)*field.WIND_STEP

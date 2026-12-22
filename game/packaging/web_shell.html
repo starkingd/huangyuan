@@ -20,16 +20,29 @@
     h1 { color: #f1c46f; }
     progress { width: min(20rem, 80%); accent-color: #82cec4; }
     button { background: #25403a; color: inherit; padding: .6rem 1.2rem; border: 1px solid #82cec4; font: inherit; }
+    #notice { max-width: 31em; line-height: 1.6 }
+    #choices { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap }
+    #sync { position: fixed; top: max(8%,env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); pointer-events: none; width: max-content; max-width: 85%; background: #0c1d1aee; padding: .65em 1em; color: #fed989; font-size: 14px; text-align: center }
+    @media (orientation:portrait) and (any-pointer:coarse) {
+      #sync { transform: translate(-50%,-50%) rotate(90deg); left: 83%; top: 50%; max-width: 72vh }
+    }
     html, body { overflow: hidden; overscroll-behavior: none; }
   </style>
 </head>
 <body>
   <canvas id="canvas" tabindex="0"></canvas>
   <div id="safe-frame" aria-hidden="true"></div>
-  <section id="status" role="status"><h1>五行边境</h1><p id="notice">正在打开试玩版…</p><progress id="progress"></progress><button hidden id="retry">重新打开</button></section>
+  <p id="sync" role="status" hidden></p>
+  <section id="status" role="status"><h1>五行边境</h1><p id="notice">正在打开试玩版…</p><progress id="progress"></progress><div id="choices" hidden></div><button hidden id="retry">重新打开</button></section>
   <script src="$GODOT_URL"></script>
   <script>
     const overlay = document.querySelector('#status'), notice = document.querySelector('#notice');
+    const config = $GODOT_CONFIG;
+    const isToy = !config.serviceWorker;
+    if (isToy) {
+      document.title = document.querySelector('#status h1').textContent = '荒原';
+      notice.textContent = '正在读取个人存档…';
+    }
     const canvas = document.querySelector('#canvas');
     if (matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone) {
       const tryLandscape=()=>screen.orientation?.lock?.('landscape')?.catch(()=>{});
@@ -93,34 +106,98 @@
       progress.hidden = true;
       retry.hidden = false;
     }
+    function script(url) {
+      return new Promise((resolve,reject)=>{
+        const node=document.createElement('script');
+        const timer=setTimeout(()=>reject(new Error('Script timed out')),12000);
+        node.src=url;
+        node.onload=()=>{clearTimeout(timer);resolve();};
+        node.onerror=()=>{clearTimeout(timer);reject(new Error('Script unavailable'));};
+        document.head.append(node);
+      });
+    }
+    function decide(prompt, yes, no) {
+      const actions=document.querySelector('#choices');
+      notice.textContent=prompt;
+      progress.hidden=true;
+      actions.hidden=false;
+      return new Promise(resolve=>{
+        for(const [title,value] of [[yes,true],[no,false]]){
+          const button=document.createElement('button');
+          button.textContent=title;
+          button.onclick=()=>{
+            actions.replaceChildren();
+            actions.hidden=true;
+            progress.hidden=false;
+            resolve(value);
+          };
+          actions.append(button);
+        }
+      });
+    }
+    let toastTimer;
+    function syncMessage(text) {
+      if (!overlay.hidden) { notice.textContent=text;return; }
+      const toast=document.querySelector('#sync');
+      toast.textContent=text;
+      toast.hidden=false;
+      clearTimeout(toastTimer);
+      toastTimer=setTimeout(()=>{toast.hidden=true;},5500);
+    }
+    async function openSave() {
+      if (!window.toy && ['localhost','127.0.0.1','[::1]'].includes(location.hostname)) return;
+      try {
+        await script('./toy-save.js');
+        if (!window.toy) await script('https://s1.hdslb.com/bfs/seed/toy/app/sdk/toy-sdk.js');
+        const choose=(a,b)=>decide('本机和云端都有新进度。请选择要继续的存档，所选进度将用于同步。',
+          '本机 · '+new Date(a).toLocaleString(), '云端 · '+new Date(b).toLocaleString());
+        const cloud=await window.HuangyuanSave.open(window.toy,choose,syncMessage);
+        window.huangyuanCloud=cloud;
+        document.addEventListener('visibilitychange',()=>{if(document.hidden)cloud.flush();});
+        window.addEventListener('online',cloud.flush);
+        window.addEventListener('pagehide',cloud.flush);
+      } catch {
+        const again=await decide('未能打开个人云存档。请确认已登录 B 站后重试。本机模式使用独立进度，不会覆盖或合并云存档。','重新读档','仅在本机游玩');
+        if(again){ location.reload(); return false; }
+      }
+    }
     async function launch(lock) {
       if (!lock) return message('游戏已在另一窗口打开。请回到原窗口，或关闭它后重试。');
       const missing = Engine.getMissingFeatures({threads: false});
       if (missing.length) return message('此浏览器缺少运行游戏所需的功能：' + missing.join('、'));
       window.elementalStorageLocked = true;
-      const engine = new Engine($GODOT_CONFIG);
+      const engine = new Engine(config);
       let exited;
       const lifetime = new Promise(resolve => { exited = resolve; });
       try {
-        // Make the worker handle the FIRST engine and game-data downloads as well.
-        await engine.installServiceWorker();
-        const registration = await navigator.serviceWorker.ready;
-        if (!navigator.serviceWorker.controller) {
-          await new Promise((resolve, reject) => {
-            const timeout = setTimeout(() => reject(Error('Offline worker activation timed out')), 15000);
-            navigator.serviceWorker.addEventListener('controllerchange', () => {
-              clearTimeout(timeout); resolve();
-            }, {once:true});
-            registration.active.postMessage('claim');
-          });
+        // Only the standalone PWA owns its origin and offline cache.
+        if (isToy) {
+          if (await openSave()===false) return;
+          notice.textContent=window.huangyuanCloud?'正在载入荒原 · 个人云存档':'正在载入荒原 · 本机存档';
+        } else {
+          await engine.installServiceWorker();
+          const registration = await navigator.serviceWorker.ready;
+          if (!navigator.serviceWorker.controller) {
+            await new Promise((resolve, reject) => {
+              const timeout = setTimeout(() => reject(Error('Offline worker activation timed out')), 15000);
+              navigator.serviceWorker.addEventListener('controllerchange', () => {
+                clearTimeout(timeout); resolve();
+              }, {once:true});
+              registration.active.postMessage('claim');
+            });
+          }
+          notice.textContent = '正在载入游戏本体…';
         }
-        notice.textContent = '正在载入游戏本体…';
         await engine.startGame({
           canvas: document.querySelector('canvas'),
           onProgress(current, total) {
             if (total > 0) { progress.max = total; progress.value = current; }
           },
-          onExit() { message('已退出试玩版。'); exited(); }
+          onExit() {
+            window.huangyuanCloud?.flush();
+            message(isToy ? '已退出荒原。' : '已退出试玩版。');
+            exited();
+          }
         });
         overlay.hidden = true;
         await lifetime;
@@ -131,7 +208,7 @@
     if (!window.isSecureContext || !navigator.locks) {
       message('请用新版 Safari 或其他现代浏览器，通过 HTTPS 打开试玩链接。');
     } else {
-      navigator.locks.request('elemental-expanse-local-saves', {ifAvailable: true}, launch)
+      navigator.locks.request(isToy ? 'huangyuan-toy-save' : 'elemental-expanse-local-saves', {ifAvailable: true}, launch)
         .catch(error => { console.error(error); message('游戏未能启动，请检查网络或浏览器设置后重试。'); });
     }
   </script>

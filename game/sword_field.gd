@@ -109,11 +109,12 @@ func draw(art) -> void:
 		var fade:=clampf(LIFE-s.age,0,1)
 		if s.age<0:
 			art.draw_arc(p,5,0,TAU,8,Color(1,0.73,0.35,0.7),1)
-		if s.age < -0.42:continue
+		if art.stage!=null or s.age < -0.42:continue
 		var tip:=(p-Vector2(-11,62)*drop).round()
 		draw_blade(art,tip,fade)
 		if s.age>=0 and s.age<0.27:art.draw_arc(p,2+s.age*28,0,TAU,9,Color(1,0.82,0.37,1-s.age/0.27),1)
-	for d in dragons.values():d.draw_flock(art)
+	if art.stage==null:
+		for d in dragons.values():d.draw_flock(art)
 
 func draw_blade(art,tip:Vector2,fade:float) -> void:
 	Dragon.draw_longsword(art,tip,Vector2(-0.25,1).normalized(),15,fade)

@@ -2,6 +2,9 @@ extends RefCounted
 
 # [attack frequency, release frequency, duration, transient, harmonic ratio].
 const VOICES := {
+	"cut":[395,95,.145,"air",1.32], "string":[590,170,.125,"pluck",1.57],
+	"wisp":[380,790,.19,"fold",1.5], "bash":[195,61,.16,"thud",1.54],
+	"contact":[228,68,.095,"snap",2.21],
 	"金":[690,290,.19,"ring",2.76], "木":[245,145,.17,"pluck",1.48], "水":[290,540,.27,"ripple",1.51],
 	"火":[320,100,.18,"crackle",1.65], "土":[155,48,.24,"thud",1.40], "风":[620,240,.24,"air",1.22],
 	"雷":[480,123,.16,"snap",2.51], "明":[630,930,.32,"bell",2.01], "暗":[230,78,.28,"hollow",1.32],

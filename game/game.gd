@@ -2,6 +2,7 @@ extends Node2D
 
 const Art = preload("res://field_art.gd")
 const FoeContact = preload("res://foe_contact.gd")
+var basic:=preload("res://basic_attack.gd").new()
 const Sound = preload("res://seal_audio.gd")
 const Hud = preload("res://hud.gd")
 const Logistics = preload("res://logistics.gd")
@@ -26,6 +27,7 @@ const WAVE_SLOW := 0.45
 const SEALED_SLOT := 6
 const PASSIVE_SLOT := 7
 const MOVE_SPEED := 112.0
+const STRIDE_RATE := .175
 const FLIGHT_TIME := 1.55
 const ANCHOR_TIME := 4.0
 const NAV_SIZE := 16.0
@@ -312,6 +314,13 @@ var void_ball:=preload("res://void_spirit.gd").new()
 func _ready() -> void:
 	touch_controls = DisplayServer.is_touchscreen_available()
 	var role: int = get_tree().get_meta("selected_role",-1)
+	var toy_cloud=null
+	if OS.has_feature("bili_toy"):
+		role=-1
+		profile_path="user://huangyuan-toy.cfg"
+		toy_cloud=JavaScriptBridge.get_interface("window").huangyuanCloud
+		if toy_cloud!=null:
+			profile_path="user://huangyuan-toy-%s.cfg"%toy_cloud.slot
 	if role in range(preload("res://role_slots.gd").PATHS.size()):
 		get_tree().remove_meta("selected_role")
 		profile_path = preload("res://role_slots.gd").path_for(role,get_tree().get_meta("client_account",{}).get("name",""))
@@ -320,6 +329,11 @@ func _ready() -> void:
 		reject_profile(role,"已在另一窗口游玩，关闭原窗口后可重试。" if access==ERR_ALREADY_IN_USE else "暂时无法安全打开存档，原文件未修改。")
 		return
 	profile = LogisticsSave.new(profile_path, BLUEPRINTS.size())
+	if OS.has_feature("bili_toy"):
+		profile.error=profile.open_toy(toy_cloud)
+		if profile.error!=OK:
+			reject_profile(-1,"存档未能安全载入，原进度未修改。请检查网络、浏览器存储权限或重新打开。")
+			return
 	if role>=0:
 		profile.error = preload("res://role_slots.gd").initialize(role,profile)
 		if profile.error!=OK:
@@ -700,6 +714,7 @@ func load_battlefield(index: int) -> void:
 	POOLS = layout.pools
 	PATHS = layout.paths
 	forest.reset()
+	basic.reset()
 	props.clear()
 	walls.clear()
 	static_nav.clear()
@@ -759,6 +774,9 @@ func cast_pointer(pointer: Vector2, item: Dictionary) -> Vector2:
 	return unproject(pointer+camera.round())
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and not event.pressed:
+		basic.held=false
+		if basic.repeating:basic.cancel(self)
 	var is_touch:=event is InputEventScreenTouch or event is InputEventScreenDrag
 	if is_touch and browser_touch_active and event.device!=TOUCH_POINTER and state in ["logistics","play"] and not mix_panel.visible:return
 	var finger:=contact_id(event) if is_touch else -1
@@ -891,6 +909,11 @@ func _input(event: InputEvent) -> void:
 	if touch_controls and event.device==TOUCH_POINTER and event.button_index==MOUSE_BUTTON_LEFT and not inventory_open and pickup_drag.is_empty():
 		if touch_field_input(mouse,event.pressed):
 			return
+	if event.alt_pressed and not inventory_open and not coop.active and not forest.walkers.is_empty() and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT] and not (event.shift_pressed and event.button_index==MOUSE_BUTTON_RIGHT and void_ball.rank>0):
+		if event.pressed and world_pointer_at(mouse):
+			basic.cancel(self)
+			forest.command(self,mouse,event.button_index==MOUSE_BUTTON_LEFT)
+		return
 	if event.button_index==MOUSE_BUTTON_RIGHT and event.alt_pressed and void_ball.rank>0 and not inventory_open:
 		if event.pressed and world_pointer_at(mouse):void_ball.command(self,unproject(mouse+camera.round()))
 		return
@@ -931,6 +954,9 @@ func _input(event: InputEvent) -> void:
 				var index := int((mouse.x - 8) / 47)
 				if index < 3 or not sealed.is_empty():
 					selected = index
+			elif not touch_controls and not coop.active and world_pointer_at(mouse):
+				basic.held=true
+				basic.attack(self,mouse)
 		elif not pickup_drag.is_empty():
 			var target := pickup_bag_at(mouse)
 			if target in [0, 1, 2]:
@@ -983,6 +1009,9 @@ func thumb_target(point: Vector2) -> Vector2:
 
 func touch_field_input(point: Vector2, pressed: bool) -> bool:
 	if not pressed:
+		if basic.thumb:
+			basic.thumb=false
+			return true
 		if touch_aim_drag:
 			touch_aim_drag = false
 			if not armed_item.is_empty() and is_same(armed_item,active_item()) and point.distance_to(thumb_cancel_center())>16:
@@ -1005,6 +1034,10 @@ func touch_field_input(point: Vector2, pressed: bool) -> bool:
 		if interact.kind=="drop" and bag_count()==3 and can_take_drop(interact.target):
 			touch_replace=interact.target
 		else:do_interact()
+		return true
+	if OS.has_feature("bili_toy") and point.distance_to(hud.basic_center())<=19:
+		basic.thumb=true
+		basic.fire_thumb(self)
 		return true
 	var i:int=hud.skill_at(point)
 	if i>=0:
@@ -1095,7 +1128,7 @@ func steer_input(mouse: Vector2, pressed: bool) -> void:
 		if extraction>0:
 			cancel_extraction("主动移动")
 		order_ground_move(unproject(mouse+camera.round()),true)
-		steer_wait = 0.20
+		steer_wait = 0.13
 
 func tick_steering(dt: float, mouse: Vector2) -> void:
 	if not steering:
@@ -1103,12 +1136,13 @@ func tick_steering(dt: float, mouse: Vector2) -> void:
 	steer_wait = maxf(0,steer_wait-dt)
 	if steer_wait>0 or not world_pointer_at(mouse):
 		return
-	steer_wait = 0.10
+	steer_wait = 0.045
 	var goal := unproject(mouse+camera.round()).clamp(Vector2(10,10),MAP-Vector2(11,11))
 	if goal.distance_squared_to(move_goal)>=16:
 		order_ground_move(goal)
 
 func order_ground_move(target:Vector2,feedback:=false) -> void:
+	basic.cancel(self)
 	bolt.clear()
 	if voyage.get("phase","")=="landing":return
 	if not voyage.is_empty():cancel_voyage("主动移动")
@@ -1120,7 +1154,7 @@ func order_ground_move(target:Vector2,feedback:=false) -> void:
 	route_to(target,feedback)
 
 func mouse_lock_enabled() -> bool:
-	return mix_panel.saved_controls[1]
+	return not OS.has_feature("web") and mix_panel.saved_controls[1]
 
 func normal_cast(slot := 0) -> bool:
 	return mix_panel.saved_modes[slot]
@@ -1138,6 +1172,7 @@ func sync_mouse_mode() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CONFINED if not touch_controls and state == "play" and mouse_lock_enabled() and get_window().has_focus() else Input.MOUSE_MODE_VISIBLE
 
 func cancel_pending_input() -> void:
+	basic.cancel(self)
 	void_ball.finger=-1
 	touch_replace={}
 	steering = false
@@ -1849,6 +1884,7 @@ func release_focus_key(key:Key,pointer:Vector2) -> bool:
 	return true
 
 func select_cast(index: int, pointer: Vector2) -> void:
+	basic.cancel(self)
 	var item := active_item()
 	armed_item = {}
 	queued_cast.clear()
@@ -1882,6 +1918,7 @@ func start_aim(index:int,item:Dictionary)->bool:
 	return true
 
 func request_cast(index: int, target: Vector2) -> bool:
+	basic.cancel(self)
 	queued_cast.clear()
 	if state != "play" or inventory_open or not pickup_drag.is_empty():
 		return false
@@ -1909,6 +1946,7 @@ func cast_gesture(op: String, direction: Vector2, color: Color, origin: Vector2,
 		"chain","sword_dragon","sword_rain","sword_seed": gesture_kind = "conduct"
 		"dash","flight","nightwalk": gesture_kind = "launch"
 		"water","pull","surge","stopattack","stasis","hours","phasepush": gesture_kind = "sweep"
+		"basic": gesture_kind = "basic"
 		_: gesture_kind = "shot"
 	gesture_span = 0.32 if gesture_kind in ["plant","gather","fold"] else 0.22
 	gesture = gesture_span
@@ -3276,6 +3314,10 @@ func travel_straight(shot:Dictionary,distance:float) -> bool:
 			if n==5:
 				burst(hit.unit.p,Color("#fff0a6"),20,85)
 		damage_enemy(hit.unit,damage)
+		if shot.get("basic",false):
+			hit.unit.recoil=shot.dir
+			hit.unit.recoil_end=clock+.14
+			cue("contact")
 		shot_marks.append({"p":start+shot.dir*hit.d,"dir":shot.dir,"blade":shot.get("blade",false),"color":shot.color,"age":0.0})
 		if shot.get("pierce",0)>0:
 			shot.hit[hit.unit.id] = true
@@ -3800,7 +3842,7 @@ func follow_route(dt: float) -> float:
 		hunt.quarry=prey
 		if hunt.rank==9 and not prey.is_empty():
 			prey.hunt_spent=prey.get("hunt_spent",0.0)+traveled*(1-normal/speed)
-		stride = fmod(stride+traveled*0.32,TAU)
+		stride = fmod(stride+traveled*STRIDE_RATE,TAU)
 		if wind_run or tailwind>.0001:
 			var forward := player.direction_to(next)
 			if wind_stride.rank!=0:
@@ -3900,7 +3942,7 @@ func advance_night(dt:float) -> void:
 			mountain.face(player.direction_to(to))
 			walk_heading=(project(to)-project(player)).normalized()
 			if absf(walk_heading.x)>0.001:facing=1 if walk_heading.x>0 else -1
-			stride=fmod(stride+length*0.32,TAU)
+			stride=fmod(stride+length*STRIDE_RATE,TAU)
 			walking=true
 			player=to
 		budget-=length
@@ -4011,6 +4053,7 @@ func _process(delta: float) -> void:
 	if at_base:
 		logistics.queue_redraw()
 	else:
+		art.refresh_stage()
 		art.queue_redraw()
 		hud.queue_redraw()
 	if inventory_open:
@@ -4032,6 +4075,7 @@ func simulate(dt: float) -> void:
 	flinch = maxf(0,flinch-dt)
 	recovery_glow = maxf(0,recovery_glow-dt)
 	gesture = maxf(0,gesture-dt)
+	basic.tick(self,dt)
 	order_flash = maxf(0,order_flash-dt)
 	var quiet_time:=maxf(0,dt-heal_wait)
 	heal_wait = maxf(0.0, heal_wait - dt)
@@ -4486,6 +4530,7 @@ func tick_enemies(dt: float) -> void:
 			look = e.throw_disc.dir
 		elif e.has("breach"):
 			look = e.breach.dir
+		if engaged or lured:e.model_dir=look
 		var screen_x := (project(Vector2(e.p)+look)-project(e.p)).x
 		if not is_zero_approx(screen_x):
 			e.face = 1 if screen_x>0 else -1
@@ -5097,6 +5142,7 @@ func hit_player(amount: float, origin := Vector2.INF, source := "未识别攻击
 	bolt.clear()
 	break_guise()
 	amount *= Maps.DIFFICULTIES[raid_difficulty].damage
+	amount=basic.reduce(self,origin,amount)
 	var earth:=minf(amount,room_stone) if coop.active else Catalog.Program.Earth.absorb(self,player,origin,amount,caster)
 	amount-=earth
 	var before_hp := health
@@ -5271,7 +5317,7 @@ func tick_effects(dt: float) -> void:
 			shots.remove_at(i)
 			continue
 		var step := SHOT_SPEED*minf(dt,shot.age)
-		if step>0 and not shot.has("bend") and (shot.seeks if shot.get("cosmetic",false) else trained("homing")):
+		if step>0 and not shot.has("bend") and (shot.seeks if shot.get("cosmetic",false) or shot.get("basic",false) else trained("homing")):
 			steer_shot(shot,minf(dt,shot.age))
 		shot.age -= dt
 		if step<=0:

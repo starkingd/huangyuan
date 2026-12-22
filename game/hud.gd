@@ -304,7 +304,14 @@ func draw_target(foe: Dictionary) -> void:
 
 func draw_status() -> void:
 	panel(8, 8, 115, 46)
-	label("五行边境", 15, 23, 13, WHITE)
+	if game.touch_controls or game.coop.active:
+		label("荒原",15,23,13,WHITE)
+	else:
+		var skill=game.basic
+		var ink:Color=skill.COLORS[skill.kind]
+		label(skill.NAMES[skill.kind],15,22,11,ink)
+		box(43,17,29,3,LINE)
+		box(43,17,29*(1.-skill.remaining/skill.DELAY[skill.kind]),3,ink)
 	if game.mountain.rank>0:
 		var rock=game.mountain
 		label(rock.status(game),82,20,8,GOLD)
@@ -555,6 +562,18 @@ func skill_at(p:Vector2)->int:
 func action_rect()->Rect2:
 	return Rect2(296+PhoneFrame.thumb_margin(),230,67,29)
 
+func basic_center()->Vector2:
+	return Vector2(334+PhoneFrame.thumb_margin(),198)
+
+func draw_thumb_basic()->void:
+	var skill=game.basic
+	var p:=basic_center()
+	var ink:Color=skill.COLORS[skill.kind]
+	draw_circle(p,18,INK)
+	draw_circle(p,16,Color(ink,.38 if skill.thumb else .16))
+	draw_arc(p,17,-PI*.5,TAU*(1.-skill.remaining/skill.DELAY[skill.kind])-PI*.5,32,ink,1.6,true)
+	center(skill.NAMES[skill.kind],p.x,p.y+3,9,ink)
+
 func thumb_skill(i:int,chosen:Dictionary,forecast:Dictionary,rate:float)->void:
 	var p:=skill_rect(i).get_center()
 	var r:float=THUMB_RADII[i]
@@ -724,11 +743,12 @@ func draw_belt() -> void:
 		for i in 4:
 			if forecast.rate[i]==0:donors.append(skill_label(i))
 		label("主钟 %s · %d 倍走时    %s 让时"%[skill_label(game.clock_slot),int(forecast.rate[game.clock_slot]),"、".join(donors)],8,230,8,MINT)
-	else:
+	elif game.touch_controls or Input.is_key_pressed(KEY_SHIFT):
 		bounded_label(active.name + " · " + active.hint, 8, 230, 280 if game.touch_controls else 308, 8, active.color)
 	if (Input.is_key_pressed(KEY_SHIFT) or not game.armed_item.is_empty()) and game.state=="play" and not game.inventory_open and game.extraction<=0 and game.hot_swap<0 and not chosen.is_empty() and active.type!="passive" and not game.can_return(game.selected,chosen):
 		if not pulling_coil and forge_count==0 and not moving_gate and not game.wing_recast(game.selected,chosen):draw_mana_preview(muster.cost if charging and muster.can else game.cast_cost(active))
 	var common_rate:float=game.cooldown_rate(game.passive_totals)
+	if game.touch_controls and OS.has_feature("bili_toy"):draw_thumb_basic()
 	for i in 4:
 		if game.touch_controls:
 			thumb_skill(i,chosen,forecast,common_rate)
@@ -1073,9 +1093,12 @@ func draw_prompt() -> void:
 		panel(TOUCH_BAG.position.x,TOUCH_BAG.position.y,TOUCH_BAG.size.x,TOUCH_BAG.size.y,MINT)
 		center("背包与状态",TOUCH_BAG.get_center().x,252,9,WHITE)
 		return
-	center(belt_cast_hint(),299,242,8,WHITE)
-	center("F 交互  左键拖取", 299, 252, 8, WHITE)
-	center("Tab 状态  1/2/3 换装", 299, 262, 8, SOFT)
+	if not game.forest.walkers.is_empty():
+		var order:="集火" if not game.forest.focus.is_empty() else ("驻守" if game.forest.destination!=Vector2.INF else "跟随")
+		panel(255,239,90,18,LINE)
+		center("树精 %d · %s"%[game.forest.walkers.size(),order],300,251,9,MINT)
+	elif not game.armed_item.is_empty():
+		center(belt_cast_hint(),299,252,8,WHITE)
 
 func draw_end() -> void:
 	box(0, 0, 480, 270, Color(0.018, 0.039, 0.040, 0.79))

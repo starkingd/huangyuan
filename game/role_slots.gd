@@ -39,6 +39,7 @@ static func summary(slot: int, account := "") -> Dictionary:
 
 # Only called while the destination's game session owns its save lock.
 static func initialize(slot: int, store) -> Error:
+	if OS.has_feature("bili_toy") and slot!=0:return ERR_UNAVAILABLE
 	if store.error!=OK:return store.error
 	if slot!=SHOWCASE:
 		return OK if FileAccess.file_exists(store.path) else store.commit(store.data.duplicate(true))
