@@ -4,144 +4,32 @@ const INK := Color("#131f23")
 const SHADE := Color(0.036, 0.072, 0.076, 0.55)
 const GOLD := Color("#f5cd84")
 const TEAL := Color("#77e4c0")
-const HERO := [
-	"......tt........",
-	".....ottoo......",
-	"....oTTttToo....",
-	"...oTTTTTTTTo...",
-	"....oTooosSSo...",
-	".....oTTSSoo....",
-	"...ooRRrrRRo....",
-	"..osSsRRRTooo...",
-	"..ossTTTTTtTo...",
-	"...oTTRTtToo....",
-	"....oSsSso......",
-	"...oTTRRTTo.....",
-	"..oTToRTTTo.....",
-	"...oTTo.oTTo....",
-	"....oso..oTo....",
-	"...ooo...oooo...",
-]
-const WARDEN := [
-	"...o........o...",
-	"...oo......oo...",
-	"....oobbboo.....",
-	"...obbBBBbbo....",
-	"..obbbBBbbBbo...",
-	"..obYbBBbYBbo...",
-	"..obbbbbBBbbo...",
-	"...obBbbbboo....",
-	"..oObOoooObOo...",
-	".oOOObRROOOOoo..",
-	".oOOOBRrBOOOo...",
-	"..oOOOBBOOOo....",
-	"...oOOoOOo......",
-	"...ooo.ooo......",
-]
-const LURE_SHADE := [
-	"....ooo....","...odddo...","..odlDdDo..",".odDDddDlo.",
-	".oDDooDDDo.","..ooLLoo...","...oDDo....","..odDdDo...",
-	".oDddDdDo..","oDodDDdoDo.",".o.odDo..o.","...odDo....",
-	"..odooDo...","..oo..o...."]
-
-const MEDIC := [
-	".....oooooo.....","....oBBBBBBo....","...oBBbBBbBBo...","..oooooooooooo..",
-	"....obYYbbbo....","....obbbBbbo....",".....obbbbo.....","...ooBBBBBooo...",
-	"..oOObBRRbBBOo..","..oOObBRrbbBOo..","...oObbRbbBOo...","...oObbbBbbOo...",
-	"....ooooooo.....","....ooo..ooo...."]
-const SCOUT := [
-	"........oo......","......ooBBo.....",".....obBBBBo....","....obbBBBbbo...",
-	"....oobYYbbo....",".....oobbbbo....","...oooRrRoo.....","..oobRrRbboo....",
-	".oOobBbbbBOoo...","..oObbbbbboo....","...ooObbboo.....","....ooooo.......",
-	"...ooo..ooo....."]
-const LORD := [
-	"...oo...oo...oo...","...oBo.oBBo.oBo...","...oBboBBBBobBo...","....obBBBBBBbo....",
-	"...oObYYYYYYbOo...","....ObbBBbbOoo....","..oooRrRRRRrRooo..",".oBBboRrRRrRobBBo.",
-	"oBBBbboRrRRobbBBBo","oObBbbbRRRRbbbBbOo",".oOObbBbbbbBbbOOo.",".oOObbBbbBbBbbOOo.",
-	"..oObbOOooOObbOo..","...obBOOooOOBbo...","...ooOOo..oOOoo...","..oooooo..oooooo.."]
-const BULWARK := [
-	".....oooooo.....","....oBBBBBBo....","...obBBBBBBbo...","...oOOYYYOOOo...",
-	"...obbbbbbbbo...","..ooObBBBBbOoo..",".oBBboRrrRobBBo.",".oBBBbRRRRbBBBo.",
-	".oObBbbbbbbBbOo.",".oOobbBbbBbooOo.","..oobbbOObbboo..","...oObbOObbOo...",
-	"...oOOo..oOOo...","..ooooo..ooooo.."]
-const CASTER := [
-	".....oo.........",".....oBo........","....obBBo.......","...obbBBBo......",
-	".oooooBBBoooo...","....oYYbbbbbo...","....obbBbbbo....",".....oRrRoo.....",
-	"....obRrRbboo...","...obbbBbbbbo...","...obBbbBbbbo...","..obbbbBbbbbbo..",
-	".oBBbbbbbbbBBbo.","..ooooo..ooooo.."]
-const SOWER := [
-	"..o......o...o..","..oo.o..oo..oo..","...oboooooboo...","....oBBbbBBo....",
-	"....oBYYbbbo....",".....obbbbo.....","...ooRrrRRoo....","..obBBBbBBBbo...",
-	".obBoBbbbBobBo..","..obBbbbBbbBo...","...obbObbObbo...","..obboObbOobbo..",
-	".obbo.oooo.obbo.",".....oo..oo....."]
-const LANCER := [
-	".....oooo.......","....oRrRooo.....",".....oBBBBboo...","....obbbBBBBoo..",
-	"...oOOOYYYYoo...","....obbbbbbo....","....oBBBBBoo....","..oooBRrrRBOoo..",
-	".oOBBBRrRbbbBBo.","..oOobBRbbBBOo..",".....obBBboo....",".....oOObBOo....",
-	"....oOOooOBOo...","...oooo..ooooo.."]
-const SIPHONER := [
-	"....o.....o.....","...oBo...oBo....","...obBoooBbo....","....obBBBbo.....",
-	"...obOOYOOBo....","....oBBbBBo.....",".....obBbo......","...ooBBYBBo.....",
-	"..obBOBYBBOo....",".obbooBYBbboo...","...oobBBBbo.....","....obOOOBbo....",
-	"...obbo.obBbo...","...obo...obo...."]
-const RIFTER := [
-	".......ooo......","......obBBo.....","....oooBBBBo....","...oBBbOYYBOo...",
-	"....oBboOBbo....",".....obBBbo.....","...ooBBooBBo....","..oBBOBYbOBBo...",
-	".obBOobBBooBBo..","..oo.obBbo.obBo.","....obBOObo.oo..","...obBOoOBOo....",
-	"..obBo...oBBo...","..ooo.....ooo..."]
-const PRISM := [
-	".......oo.......",".....ooYYoo.....","....oBYrrYBo....","...oBYRrrRYBo...",
-	"..oBYRrrrrRYBo..","...oBYRrrRYBo...","....oBYrrYBo....","...ooobYYbooo...",
-	"..oBBOOYYOOBBo..",".oBBooBbbBooBBo.","..oo.oBYYBo.oo..","....oBBoOBBo....",
-	"...oBBo..oBBo...","..oooo....oooo.."]
-const WEAVER := [
-	"..oooo....oooo..","..oYYooooooYYo..","..oBbBBBBBBbBo..","..ooOBBbbBBOoo..",
-	"...obbOYYObbo...","....oBBBBBBo....","..oooRrrrrRooo..",".oYBoBYYYYBoBYo.",
-	".oBBoBBBBBBoBBo.",".oYBoBYYBYYoBYo.","..ooOBBBBBBOoo..","...oOBBooBBOo...",
-	"...obbo..obbo...","..ooooo..ooooo.."]
-const GLEANER := [
-	".....ooooo......","....obYYYBoo....","...oBbbbBBYBo...","..obBBBOYYOOBo..",
-	".oBBBBbbbbbooo..","..oooBYBOBo.....","..oRRRBBbBBo....",".oRrrRBbbYYBoo..",
-	".oRrrRoBBbbBYBo.",".oRrRRoBbbBbooo.","..oooobBYYBBo...","....oBBbobbBo...",
-	"...oBBbo..obBo..","..ooooo...oooo.."]
-const DISC_GUARD := [
-	".....ooooooo....","...ooBBYYBBBo...","..oBbBYBBBBBBo..","...obbOYYOObo...",
-	"....oBBbbBBo....","...ooRRRRROoo...","..oBBBYYBBRrBo..",".obBOBBbbBBRbBo.",
-	".oBo.BOYYBBOoBo.","..oo.oBBBbBoooo.","....obOOBboo....","...oBBboobBBo...",
-	"...obbo...oBbo..","..ooooo...oooo.."]
-const BREAKER_BODY := [
-	".....oooooo.....","...ooBbYYbBoo...","..oBBBBYYBBBBo..",".ooYYYYYYYYYYoo.",
-	"...obOOYYOObo...","...oobbbbbbOo...","..oRRBBBBBBRRo..",".oBrrRBBBBRrrBo.",
-	".obbbRYBBYRbbbo.",".oBBoRbbbbRoBBo.","..ooobBOOBbooo..","...oBBOooOBBo...",
-	"...obbo..obbo...","..ooooo..ooooo.."]
-const FOE_BODIES := [WARDEN,SCOUT,CASTER,MEDIC,BULWARK,LANCER,SIPHONER,SOWER,RIFTER,PRISM,WEAVER,GLEANER,DISC_GUARD,BREAKER_BODY]
 const FOE_COLORS := [Color("#a76a75"),Color("#8a7ab8"),Color("#d38954"),Color("#6eab89"),Color("#758892"),Color("#b9974b"),Color("#527fad"),Color("#b39369"),Color("#a38bd3"),Color("#d9ac66"),Color("#4fa898"),Color("#bb875c"),Color("#849ca3"),Color("#ac835d")]
 
 var game
 var shard_colors := {}
 var stage
+var round_started := 0.
 var floor_material:ShaderMaterial
 var floor_rect:ColorRect
 
 func refresh_stage()->void:
-	if DisplayServer.get_name()=="headless" or OS.has_feature("web"):return
+	if DisplayServer.get_name()=="headless":return
 	if stage==null:
-		# The lightweight Toy export omits the desktop 3D renderer and textures.
 		stage=load("res://art/battle_stage.gd").new()
 		add_child(stage)
-		stage.setup(self)
 		floor_rect=ColorRect.new()
 		floor_rect.show_behind_parent=true
 		floor_rect.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		floor_material=ShaderMaterial.new()
-		floor_material.shader=load("res://art/valley.gdshader")
-		floor_material.set_shader_parameter("stone",load("res://art/gravel.png"))
+		floor_material.shader=preload("res://paper/ground.gdshader")
 		floor_rect.material=floor_material
 		add_child(floor_rect)
+		stage.setup(self)
 	var area:=PhoneFrame.bounds
 	floor_rect.position=area.position
 	floor_rect.size=area.size
-	floor_material.set_shader_parameter("terrain",game.terrain)
+	floor_material.set_shader_parameter("terrain",game.paper_terrain)
 	floor_material.set_shader_parameter("origin",game.camera.round()+area.position)
 	floor_material.set_shader_parameter("extent",area.size)
 	floor_material.set_shader_parameter("region",game.active_map)
@@ -157,35 +45,20 @@ func at(p: Vector2) -> Vector2:
 	return game.screen_point(p)
 
 func px(x: float, y: float, w: float, h: float, color: Color) -> void:
-	draw_rect(Rect2(Vector2(floorf(x), floorf(y)), Vector2(w, h)), color)
+	if stage!=null and maxf(w,h)<=4.:
+		draw_circle(Vector2(x+w*.5,y+h*.5),sqrt(w*h)*.55,color,true,-1.,true)
+		return
+	draw_rect(Rect2(Vector2(x,y),Vector2(w,h)),color)
 
 func oval(pos: Vector2, rx: float, ry: float, color: Color) -> void:
-	for y in range(-ceili(ry), ceili(ry) + 1, 2):
-		var k := float(y) / ry
-		if absf(k) < 1:
-			var span := maxf(1, floorf(rx * sqrt(1.0 - k * k)))
-			px(pos.x - span, pos.y + y, 2 * span, 2, color)
-
-func sprite(rows: Array, palette: Dictionary, foot: Vector2, face := 1, scale_px := 1) -> void:
-	var left := foot.x - floorf(rows[0].length() * scale_px / 2.0)
-	var top := foot.y - rows.size() * scale_px
-	for y in rows.size():
-		var row: String = rows[y]
-		for x in row.length():
-			var key := row[x]
-			if key != ".":
-				var column := x if face == 1 else row.length() - x - 1
-				px(left + column * scale_px, top + y * scale_px, scale_px, scale_px, palette[key])
+	if minf(rx,ry)<=0:return
+	draw_set_transform(pos,0.,Vector2(rx,ry))
+	draw_circle(Vector2.ZERO,1.,color,true,-1.,true)
+	draw_set_transform(Vector2.ZERO)
 
 func _draw() -> void:
-	if game == null or game.terrain == null:
+	if game == null or game.paper_terrain == null or stage == null:
 		return
-	var origin: Vector2 = game.project(Vector2.ZERO)
-	var axis_x: Vector2 = game.project(Vector2.RIGHT) - origin
-	var axis_y: Vector2 = (game.project(Vector2.DOWN) - origin) / game.FLAT.y
-	draw_set_transform_matrix(Transform2D(axis_x, axis_y, origin - game.camera.round()))
-	if stage==null:draw_texture(game.terrain, Vector2.ZERO)
-	draw_set_transform_matrix(Transform2D.IDENTITY)
 	if game.sap.stock>0 and game.sap.guide!=Vector2.INF:
 		var guide:Vector2=game.sap.guide
 		var radius:float=game.Catalog.Program.Sap.FORMS[9][1]
@@ -193,13 +66,15 @@ func _draw() -> void:
 			var branch:=PackedVector2Array()
 			for k in 5:branch.append(at(guide+radius*Vector2.from_angle(TAU*(j+k/10.0)/8)))
 			draw_polyline(branch,Color("#89d4a9bb"),1)
+	var spring_caption := Vector2.INF
+	if game.guise.get("aspect","")=="pool":stage.paper.water(at(game.player))
+	for user in game.coop.teammates:
+		if game.coop.ally_forms.get(user,{}).get("aspect","")=="pool":
+			stage.paper.water(at(game.coop.teammates[user]))
 	for pool in game.POOLS:
-		draw_pool(at(pool), false)
+		stage.paper.water(at(pool))
 		if game.player.distance_to(pool) < game.SPRING_RADIUS + 50 and game.hud != null:
-			var caption := "回能泉 · 法力 +%d/秒" % int(game.spring_bonus())
-			var anchor := at(pool) + Vector2(-48,32)
-			draw_string_outline(game.hud.type,anchor,caption,HORIZONTAL_ALIGNMENT_CENTER,96,9,3,INK)
-			draw_string(game.hud.type,anchor,caption,HORIZONTAL_ALIGNMENT_CENTER,96,9,TEAL)
+			spring_caption = at(pool) + Vector2(-48,35)
 	for mark in game.wind_prints:
 		var life: float = clampf(1-(game.gait_clock-mark.born)/game.WIND_PRINT_TIME,0,1)
 		var heel: Vector2 = mark.p+mark.dir.orthogonal()*mark.foot*3
@@ -241,11 +116,8 @@ func _draw() -> void:
 			draw_wave(flood)
 		elif flood.has("color"):
 			draw_zone(flood)
-			if flood.get("deployable","") in ["lure","beacon"]:
-				var foot := at(flood.p)
-				layers.append({"y":foot.y,"kind":flood.deployable,"p":foot,"item":flood})
 		else:
-			draw_pool(at(flood.p), true, flood.r)
+			draw_pool(at(flood.p), flood.r)
 	for foot:Vector2 in confluences:
 		aim_ring(foot,8+fmod(game.clock*11,7),Color("#8be4d7",.72))
 		aim_ring(foot,6,Color("#cff9ef"))
@@ -279,7 +151,6 @@ func _draw() -> void:
 			draw_disc_lane(foe.throw_disc.origin,foe.throw_disc.dir,game.DISC.reach,1.0-foe.throw_disc.left/game.DISC.wind)
 	for disc in game.discs:
 		draw_disc_lane(disc.p,disc.dir,disc.left,0.45 if disc.back else 0.18,disc.back)
-	draw_waystone(at(game.SPAWN + Vector2(-30, -19)))
 	var chain_order: Array = []
 	var overlay_aim := {}
 	for other in game.coop.ally_passages:draw_passage(other)
@@ -301,26 +172,12 @@ func _draw() -> void:
 	for t in game.forest.planted:
 		if PhoneFrame.bounds.grow(100).has_point(at(t.p)):
 			aim_ring(t.p,game.forest.forms[t.plant_rank][3],Color("#9bdb83",.42))
-	for w in game.forest.walkers:
-		var pos:=at(w.p)
-		if PhoneFrame.bounds.grow(70).has_point(pos):layers.append({"y":pos.y,"p":pos,"kind":"walking_tree","item":w})
+	# The stage draws the models. Keep the depth order for their overlays.
 	for prop in game.props:
+		if prop.kind>1:continue
 		var p := at(prop.p)
 		if PhoneFrame.extend(Rect2(-65,-20,610,375)).has_point(p):
-			if prop.kind > 1:
-				if stage==null:draw_prop(p, prop)
-			else:
-				layers.append({"y": p.y, "p": p, "kind": "prop", "item": prop})
-	for chest in game.chests:
-		var p := at(chest.p)
-		layers.append({"y": p.y, "p": p, "kind": "chest", "item": chest})
-	for drop in game.drops:
-		var p := at(drop.p)
-		layers.append({"y": p.y+0.1, "p": p, "kind": "drop", "item": drop})
-	for mote in game.motes:
-		var p := at(mote.p)
-		if PhoneFrame.bounds.grow(12).has_point(p):
-			layers.append({"y":p.y,"p":p,"kind":"mote","item":mote})
+			layers.append({"y": p.y, "p": p, "kind": "prop", "item": prop})
 	for wall in game.walls:
 		var p := at(wall.box.get_center())
 		layers.append({"y": p.y, "p": p, "kind": "wall", "item": wall})
@@ -328,13 +185,6 @@ func _draw() -> void:
 		var p := at(enemy.p)
 		if PhoneFrame.bounds.grow(25).has_point(p):
 			layers.append({"y": p.y, "p": p, "kind": "enemy", "item": enemy})
-		if enemy.has("rift") and enemy.rift.arrived and enemy.rift.left>0:
-			var from := at(enemy.rift.origin)
-			layers.append({"y":from.y,"p":from,"kind":"rift_echo","item":enemy})
-	for fallen in game.defeats:
-		var p := at(fallen.p)
-		if PhoneFrame.bounds.grow(60).has_point(p):
-			layers.append({"y":p.y-1,"p":p,"kind":"defeat","item":fallen})
 	var hero := at(game.player)
 	for member in game.coop.teammates:
 		var foot := at(game.coop.teammates[member])
@@ -348,21 +198,11 @@ func _draw() -> void:
 	layers.append({"y": hero.y+flight_height(game.wing_pose_time())*2.25, "p": hero, "kind": "hero", "item": {}})
 	layers.sort_custom(func(a, b): return a.y < b.y)
 	var medicine: Dictionary = game.pending_mends()
-	if stage!=null:
-		for entry in layers:
-			if entry.kind in ["prop","walking_tree","hero","enemy","chest","wall"]:
-				var span:=21. if entry.kind=="prop" else (18. if entry.item.get("boss",false) else 11.)
-				for i in 4:
-					draw_set_transform(entry.p+Vector2(-2-i*1.6,1),-.18,Vector2(1,.48))
-					draw_circle(Vector2.ZERO,span*(.78+i*.24),Color("#0c162737"),true,-1,true)
-				draw_set_transform(Vector2.ZERO)
-		draw_texture_rect(stage.get_texture(),PhoneFrame.bounds,false)
+	stage.paper.contacts()
+	draw_texture_rect(stage.get_texture(),PhoneFrame.bounds,false)
 	for entry in layers:
-		if stage!=null and entry.kind in ["walking_tree","chest","drop","mote","defeat","ally"]:continue
 		match entry.kind:
-			"walking_tree":draw_walking_tree(entry.p,entry.item)
 			"prop":
-				if stage==null:draw_prop(entry.p,entry.item)
 				if entry.item.has("plant_rank"):
 					var k:Vector2=entry.p-Vector2(0,29)
 					draw_polyline(PackedVector2Array([k+Vector2(-4,-2),k,k+Vector2(4,-5)]),Color("#dbf9a9"),2)
@@ -370,44 +210,23 @@ func _draw() -> void:
 					var top:Vector2=entry.p-Vector2(10,45+entry.item.v*5 if entry.item.kind==0 else 24+entry.item.v*2)
 					draw_rect(Rect2(top,Vector2(20,3)),INK)
 					draw_rect(Rect2(top+Vector2.ONE,Vector2(ceilf(18*entry.item.hp/entry.item.max_hp),1)),GOLD)
-			"chest": draw_chest(entry.p, entry.item)
-			"drop": draw_drop(entry.p, entry.item.item)
-			"mote": draw_mote(entry.p,entry.item)
-			"defeat": draw_defeat(entry.p,entry.item)
 			"wall": draw_wall(entry.p, entry.item)
 			"enemy": draw_enemy(entry.p, entry.item, medicine)
-			"rift_echo":
-				var enemy: Dictionary = entry.item
-				var fade := clampf(enemy.rift.left/game.RIFT_STRIKE,0,1)
-				var pal := foe_palette(Color("#9585c5"),Color("#d6cdff"))
-				for key in pal:
-					pal[key] = Color(pal[key],0.48*fade)
-				sprite(RIFTER,pal,entry.p-Vector2(0,roundf(6*(1-fade))),enemy.rift.face,2)
 			"hero":
 				if game.guise.is_empty():draw_hero(entry.p)
-				else:draw_guise(entry.p,game.guise,game.facing,game.walking)
+				else:draw_guise(entry.p,game.guise)
 			"ally":
 				var pose_data:Array=game.coop.ally_pose.get(entry.item.name,[1,false])
 				var direction:int=int(pose_data[0])
-				var moving:bool=pose_data[1]
 				var lift:float=pose_data[2] if pose_data.size()>2 else 0.0
 				if lift>0:
 					oval(entry.p,9,3,SHADE)
 					entry.p-=Vector2(0,lift)
 					if pose_data.size()>3 and pose_data[3]:draw_wind_wings(entry.p,direction,game.clock,lift)
-				if game.coop.ally_forms.has(entry.item.name):draw_guise(entry.p,game.coop.ally_forms[entry.item.name],direction,moving)
-				else:
-					draw_mantle(entry.p,direction,game.clock,moving)
-					sprite(strider_pose(moving,game.clock*10,lift,false),{"o":INK,"T":Color("#264e72"),"t":Color("#7cd8f4"),"S":Color("#fff2b0"),"s":Color("#b28858"),"R":Color("#397c9f"),"r":Color("#83e6de")},entry.p,direction,2)
+				if game.coop.ally_forms.has(entry.item.name):draw_guise(entry.p,game.coop.ally_forms[entry.item.name])
 				var text_pos:Vector2=entry.p+Vector2(-48,-34)
 				draw_string_outline(game.hud.type,text_pos,entry.item.name,HORIZONTAL_ALIGNMENT_CENTER,96,8,2,INK)
 				draw_string(game.hud.type,text_pos,entry.item.name,HORIZONTAL_ALIGNMENT_CENTER,96,8,Color("#9de0ff"))
-			"beacon": draw_candelabrum(entry.p,entry.item)
-			"lure":
-				var field: Dictionary = entry.item
-				var fade := clampf(field.ttl/0.38,0,1)
-				var body: Vector2 = entry.p-Vector2(0,4+roundf(2*sin(game.clock*5)))
-				sprite(LURE_SHADE,{"o":Color(INK,0.82*fade),"D":Color("#675380",fade*0.9),"d":Color("#514069",fade*0.92),"l":Color("#ad8ccb",fade),"L":Color("#f2d8ff",fade)},body,1,2)
 			"fold": draw_fold(entry.p,true)
 			"shadow":
 				if entry.item.get("fold","") in ["book_fold","mirror_fold","home_fold","stride_fold"]:
@@ -418,14 +237,11 @@ func _draw() -> void:
 					elif entry.item.fold!="stride_fold":
 						draw_polyline(PackedVector2Array([foot+Vector2(-7,0),foot+Vector2(-7,-17),foot+Vector2(0,-23),foot+Vector2(7,-17),foot+Vector2(7,0)]),tint,2)
 					continue
-				var tint := Color("#b0a2f5",0.4) if game.blink_clear(entry.item.p) else Color("#f48d7b",0.42)
-				sprite(HERO, {"o": tint.darkened(0.42), "T": tint, "t": tint.lightened(0.2), "S": tint, "s": tint, "R": tint, "r": tint}, entry.p, entry.item.face, 2)
 	game.swords.draw(self)
 	game.forest.draw_order(self)
 	game.basic.draw(self)
 	if game.void_ball.rank>0:
-		if stage==null:game.void_ball.paint(self,game.void_ball.pos,game.void_ball.reach(),game.clock)
-		else:aim_ring(game.void_ball.pos,game.void_ball.reach(),Color("#a3aaff99"))
+		aim_ring(game.void_ball.pos,game.void_ball.reach(),Color("#a3aaff99"))
 	for v in game.void_ball.allies.values():
 		if game.clock<v.until:game.void_ball.paint(self,v.p,v.r,game.clock)
 	for who in game.vigils:
@@ -450,32 +266,6 @@ func _draw() -> void:
 			draw_polyline(crack,ink,2)
 		if caster.has("weave") and caster.hp>0 and caster.weave.ally.hp>0:
 			draw_weave(caster)
-	for field in game.floods:
-		if stage==null and field.get("hostile",false) and not field.get("blast",false):
-			draw_ember_flight(field)
-	for shot in game.shots:
-		if stage!=null:break
-		var p := at(shot.p) - Vector2(0, 8)
-		var color: Color = shot.color
-		var dir: Vector2 = (game.project(shot.p+shot.dir)-game.project(shot.p)).normalized()
-		var side := dir.orthogonal()
-		if shot.get("blade",false):
-			var tip := (p+dir*6).round()
-			var tail := (p-dir*9).round()
-			draw_colored_polygon(PackedVector2Array([tip,(p+side*3).round(),tail,(p-side*2).round()]),color.darkened(0.25))
-			draw_line(tail,tip,color.lightened(0.65),1)
-		else:
-			var heat:float=shot.get("heat",0.0)
-			if heat>0.25:
-				var tail:Vector2=(p-dir*(7+16*heat)).round()
-				draw_line(tail,p+dir*4,color.lightened(0.12),2+heat*2)
-				draw_line(tail.lerp(p,0.35),p+dir*5,Color("#fff8d6"),1+heat)
-			oval(p, 6, 4, Color(color, 0.22))
-			for n in [-1,1]:
-				var end: Vector2 = (p-dir*(8+2*n)+side*n*2).round()
-				draw_line(p,end,color.darkened(0.22),2)
-			px(p.x-2,p.y-2,5,4,color)
-			px(p.x-1,p.y-1,3,2,Color("#fff0ac"))
 	for disc in game.discs:
 		var p := at(disc.p)
 		var dir := (at(disc.p+disc.dir*8)-p).normalized()
@@ -485,7 +275,6 @@ func _draw() -> void:
 		for side in [-1,1]:
 			var tail: Vector2 = center+dir.orthogonal()*side*3
 			draw_line(tail.round(),(tail-dir*13).round(),Color(ink,0.63),1)
-		if stage==null:draw_disc(center,game.clock*18,ink)
 	for arc in game.arcs:
 		if arc.has("feather"):
 			draw_wind_ribbon(arc.points,arc.ttl/.48)
@@ -707,6 +496,10 @@ func _draw() -> void:
 		var width := 2 if bit.age > 0.19 else 1
 		px(p.x, p.y, width, width, Color(bit.color, minf(1.0, bit.age * 5)))
 	if game.state == "play" and not game.inventory_open:
+		if spring_caption.is_finite():
+			var caption := "回能泉 · 法力 +%d/秒" % int(game.spring_bonus())
+			draw_string_outline(game.hud.type,spring_caption,caption,HORIZONTAL_ALIGNMENT_CENTER,96,9,3,INK)
+			draw_string(game.hud.type,spring_caption,caption,HORIZONTAL_ALIGNMENT_CENTER,96,9,TEAL)
 		draw_movement_marks()
 		draw_pin_bearing()
 		if game.pickup_drag.is_empty():
@@ -1003,15 +796,6 @@ func draw_disc_lane(origin: Vector2, dir: Vector2, reach: float, signal_strength
 		draw_polyline(PackedVector2Array([(b-along*7).round(),b.round(),(b+side*6).round(),tip.round()]),ink,2)
 		draw_polyline(PackedVector2Array([(tip+along*3-side*3).round(),tip.round(),(tip+along*3+side*3).round()]),ink,1)
 
-func draw_disc(p: Vector2, spin: float, color: Color) -> void:
-	for i in 3:
-		var axis := Vector2.from_angle(spin+TAU*i/3)
-		var rim := p+axis*7
-		var hook := rim-axis.orthogonal()*4-axis*2
-		draw_polyline(PackedVector2Array([p.round(),rim.round(),hook.round()]),INK,4)
-		draw_polyline(PackedVector2Array([p.round(),rim.round(),hook.round()]),color,2)
-	px(p.x-1,p.y-1,3,3,Color("#fff3cd"))
-
 func draw_prism(beam: Dictionary) -> void:
 	var origin := at(beam.origin)
 	var rim := PackedVector2Array()
@@ -1136,18 +920,15 @@ func draw_combat_labels() -> void:
 		draw_string_outline(game.hud.type,pos,value,HORIZONTAL_ALIGNMENT_LEFT,-1,9,3,Color(INK,fade))
 		draw_string(game.hud.type,pos,value,HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color(entry.color,fade))
 
-func draw_pool(p: Vector2, fresh: bool, radius := 36.0) -> void:
-	var dark := Color(0.096, 0.28, 0.31, 0.74) if fresh else Color("#182e36")
-	var fill := Color(0.22, 0.5, 0.53, 0.64) if fresh else Color("#29525a")
+func draw_pool(p: Vector2, radius: float) -> void:
+	var dark := Color(0.096, 0.28, 0.31, 0.74)
+	var fill := Color(0.22, 0.5, 0.53, 0.64)
 	oval(p, radius, radius * 0.70, dark)
 	oval(p - Vector2(0, 1), radius - 4, radius * 0.62, fill)
 	for i in range(12):
 		var x := sin(float(i) * 3.24) * radius * 0.8
 		var y := sin(float(i) * 6.13 + game.clock * 0.8) * radius * 0.45
 		px(p.x + x, p.y + y, 4 + i % 5, 1, Color(0.57, 0.86, 0.84, 0.32))
-	if not fresh:
-		px(p.x - 2, p.y - 9, 4, 15, Color("#7ecebf"))
-		px(p.x - 5, p.y - 4, 10, 5, TEAL)
 
 func draw_wave(field: Dictionary) -> void:
 	var facing: Vector2 = field.dir
@@ -1179,20 +960,6 @@ func draw_ember_warning(center: Vector2, radius: float, fraction: float) -> void
 	aim_ring(center,maxf(1,radius*clampf(fraction,0,1)),Color("#ff624a"))
 	draw_line(p-Vector2(3,0),p+Vector2(3,0),Color("#ffd9a6"))
 	draw_line(p-Vector2(0,2),p+Vector2(0,2),Color("#ffd9a6"))
-
-func ember_position(field: Dictionary, t: float) -> Vector2:
-	var start := at(field.origin)+Vector2(field.face*11,-31)
-	return (start.lerp(at(field.p),t)-Vector2(0,sin(PI*t)*28)).round()
-
-func draw_ember_flight(field: Dictionary) -> void:
-	var t := clampf(1-field.ttl/game.EMBER_AIR,0,1)
-	var head := ember_position(field,t)
-	for i in range(3,0,-1):
-		var tail := ember_position(field,maxf(0,t-i*0.045))
-		draw_circle(tail,4-i,Color("#ff924f",0.83-0.12*i))
-	draw_circle(head,4,INK)
-	draw_circle(head,3,Color("#ff7d43"))
-	px(head.x-1,head.y-2,3,3,Color("#fff1a6"))
 
 func draw_sight_cloth(edges:PackedVector2Array,rank:int,preview:=false) -> void:
 	var accent:=Color("#d5c5ff") if not preview else Color("#b7eedb")
@@ -1355,13 +1122,7 @@ func draw_zone(field: Dictionary) -> void:
 		var edge := at(field.p+Vector2.from_angle(TAU*i/12.0)*radius)
 		px(edge.x-1,edge.y,2,1,ink)
 	if field.has("stone_hp"):
-		var ratio: float = field.stone_hp/game.Catalog.Program.STONE_SHIELD.capacity
-		for i in 6:
-			var foot := at(field.p+Vector2.from_angle(TAU*i/6.0)*radius*0.84)
-			var height := 3+roundf(7*clampf(ratio*6-i,0,1))
-			px(foot.x-3,foot.y-height,7,height,INK)
-			px(foot.x-2,foot.y-height,5,2,ink)
-			px(foot.x-1,foot.y-height+2,3,height-2,color.darkened(0.20))
+		ground_timer(field.p,roundf(radius*.86),field.stone_hp/game.Catalog.Program.STONE_SHIELD.capacity,ink)
 	elif field.get("deployable","")!="":
 		draw_device(p,field,ink)
 	elif field.get("roots",false):
@@ -1493,24 +1254,6 @@ func draw_bud_lamp(p: Vector2, lamp: Dictionary) -> void:
 	var rule: Dictionary = game.Crop.rule(1)
 	var age: float = rule.life-lamp.ttl
 	var mature: int = game.ripe_buds(lamp)
-	var stem := p-Vector2(0,4+roundf(8*clampf(age/rule.ripe,0,1)))
-	oval(p,8,3,SHADE)
-	draw_line(p,stem,INK,4)
-	draw_line(p,stem,Color("#80b979"),2)
-	for i in 2:
-		var side := -1 if i==0 else 1
-		var branch := stem+Vector2(side*7,-2-i*3)
-		draw_line(stem+Vector2(0,3),branch,Color("#779657"),2)
-		px(branch.x,branch.y-2,4,2,Color("#bcde8c"))
-		if i<lamp.picked:
-			continue
-		var fruit := branch+Vector2(0,3)
-		if i<mature:
-			px(fruit.x-3,fruit.y-2,7,5,INK)
-			px(fruit.x-2,fruit.y-1,5,4,Color("#efbc66"))
-			px(fruit.x-1,fruit.y-1,2,2,Color("#fff1ad"))
-		else:
-			px(fruit.x-1,fruit.y-1,3,3,Color("#94c983"))
 	if mature<2:
 		var last: float = 0 if mature==0 else rule.ripe
 		var next: float = rule.ripe if mature==0 else rule.second
@@ -1527,35 +1270,8 @@ func draw_grafted_fruit(p:Vector2,lamp:Dictionary) -> void:
 	if rank==4 and game.nearest_living(lamp.p,r.threat,[]).is_empty():open=false
 	var year:=rank==9
 	var growth:=minf(1,age/float(r.peak)) if year else (1.0 if open else 0.2)
-	var fruit:=p+Vector2(0,-13-roundf(growth*4) if year else -10)
-	var size:=2+roundi(6*growth) if year else (4 if open else 2)
 	var honey:=Color("#9bc67d").lerp(Color("#f9b45c"),growth)
 	var crown:=12+roundi(8*growth) if year else 9
-	oval(p,10 if year else 7,3,SHADE)
-	for side in [-1,1]:
-		var fork:=p+Vector2(side*(crown-3),-7)
-		var tip:=p+Vector2(side*crown,-17 if year else -12)
-		var inward:=tip+Vector2(-side*7,-5)
-		var twig:=PackedVector2Array([p,fork,tip,inward])
-		draw_polyline(twig,INK,4)
-		draw_polyline(twig,Color("#87a06b"),2)
-		draw_colored_polygon(PackedVector2Array([tip,tip+Vector2(side*5,-2),tip+Vector2(side*7,-7),tip+Vector2(side*2,-5)]),Color("#a4d39b"))
-		if year:
-			var stem:=inward+Vector2(-side*5,1)
-			draw_line(inward,stem,Color("#f1e8ba"))
-			draw_line(stem,fruit,Color("#bca56d"))
-	if not year:draw_line(p,fruit,Color("#91ac78"),2)
-	var outline:=PackedVector2Array()
-	for offset in [Vector2(0,-1),Vector2(.8,-.8),Vector2(1,0),Vector2(.7,.7),Vector2(0,1.25),Vector2(-.7,.7),Vector2(-1,0),Vector2(-.8,-.8)]:
-		outline.append((fruit+offset*size).round())
-	draw_colored_polygon(outline,honey.darkened(.24))
-	oval(fruit-Vector2(0,1),maxf(1,size-1),maxf(1,size-1),honey)
-	px(fruit.x-size*.4,fruit.y-size*.65,2,2,Color("#fff1bf"))
-	if year and growth>=1:
-		for j in 4:
-			var a:float=game.clock*.9+j*PI/2
-			var speck:=fruit+Vector2(cos(a)*14,sin(a)*8)
-			px(speck.x,speck.y,2,1,Color("#ffe3a2"))
 	var fraction:float=lamp.ttl/float(r.life)
 	if year and growth<1:fraction=growth
 	elif rank==7:fraction=game.Crop.yield_now(lamp)/float(r.heal)
@@ -1570,15 +1286,7 @@ func draw_device(p: Vector2, field: Dictionary, ink: Color) -> void:
 			var life:float=field.get("life",field.get("seal_spec",{}).get("program",{}).get("life",game.Details.MINE_LIFE))
 			for wick in field.get("wicks",[]):draw_wick(wick.from,field.p,wick.left,wick.span)
 			ground_timer(field.p,10,field.ttl/life,ink)
-			if field.get("element","")=="雷":
-				for side in [-1,1]:
-					px(p.x+5*side-1,p.y-6,3,8,INK)
-					px(p.x+5*side-1,p.y-7,3,3,ink)
-				draw_polyline(PackedVector2Array([p+Vector2(-5,-5),p+Vector2(1,-8),p+Vector2(-1,-4),p+Vector2(5,-6)]),ink)
-			else:
-				draw_colored_polygon(PackedVector2Array([p+Vector2(-6,2),p+Vector2(-3,-4),p+Vector2(1,-7),p+Vector2(5,1)]),INK)
-				px(p.x-2,p.y-4,4,4,ink)
-				px(p.x,p.y-6,2,2,Color.WHITE)
+			if field.get("element","")!="雷":
 				var rank:int=field.get("ember",field.get("remote_rank",0))
 				if rank==4 and not field.get("inside",{}).is_empty():aim_ring(field.p,field.r,Color("#fdd393"))
 				if rank==5 and not field.get("inside",{}).is_empty():
@@ -1590,7 +1298,6 @@ func draw_device(p: Vector2, field: Dictionary, ink: Color) -> void:
 					for side in [-1,1]:
 						var seam:=PackedVector2Array([p+Vector2(2*side,-2),p+Vector2(4*side,-4),p+Vector2(8*side,-2),p+Vector2(11*side,-3)])
 						draw_polyline(seam,Color("#de8753",.52+.48*heat),1)
-					fire_tongue(p-Vector2(0,2),3+heat*(5+sin(game.clock*6)),2+heat,-1,.62+.38*heat)
 		"beacon":
 			ground_timer(field.p,11,field.ttl/game.Details.BEACON.life,ink)
 			if field.timer<0.35:
@@ -1613,36 +1320,6 @@ func draw_device(p: Vector2, field: Dictionary, ink: Color) -> void:
 					draw_polyline(PackedVector2Array([bead-dir.rotated(0.65)*4,bead,bead-dir.rotated(-0.65)*4]),ink,2)
 				aim_ring(foe.p,9,ink)
 
-func draw_candelabrum(p: Vector2, lamp: Dictionary) -> void:
-	var bronze := Color("#bb8a55")
-	oval(p,8,3,SHADE)
-	px(p.x-5,p.y-2,11,3,INK)
-	px(p.x-4,p.y-2,9,1,bronze)
-	draw_line(p-Vector2(0,2),p-Vector2(0,14),INK,4)
-	draw_line(p-Vector2(0,2),p-Vector2(0,14),bronze,2)
-	var rank:int=lamp.get("lamp_rank",1)
-	var period:float=game.Catalog.Program.Lamp.FORMS[rank][4] if rank>1 else game.Details.BEACON.period
-	var ready := clampf(1-lamp.timer/period,0,1)
-	if rank==9:
-		var crown:=p-Vector2(0,23)
-		var ray:=6+int(lamp.stack)
-		for i in 8:
-			var axis:=Vector2.RIGHT.rotated(TAU*i/8)
-			draw_line((crown+axis*ray).round(),(crown+axis*(ray+2)).round(),Color("#ffd878"),1)
-		draw_circle(crown,4,INK)
-		draw_circle(crown,3,Color("#ffefb5"))
-	for i in 3:
-		var wick := p+Vector2((i-1)*7,-14 if i==1 else -10)
-		var arm := PackedVector2Array([p-Vector2(0,6),wick+Vector2(0,3),wick])
-		draw_polyline(arm,INK,4)
-		draw_polyline(arm,bronze,2)
-		px(wick.x-2,wick.y-1,5,2,Color("#ead097"))
-		if i>=lamp.charges:
-			px(wick.x,wick.y-3,1,2,INK)
-			continue
-		var height := 4+roundf(ready*2+sin(game.clock*8+i))
-		px(wick.x-2,wick.y-height,5,height-1,Color("#eba750"))
-		px(wick.x-1,wick.y-height-2,2,height-1,Color("#fff2b9"))
 
 func draw_blood_return(arc: Dictionary) -> void:
 	var t := clampf(1-arc.ttl/float(arc.get("span",game.BLOOD_RETURN)),0,1)
@@ -1831,23 +1508,12 @@ func draw_gate(p: Vector2, index: int) -> void:
 		return
 	var channel: bool = game.extract_gate==index and game.extraction>0
 	var progress: float = clampf(1-game.extraction/game.EXTRACT_TIME,0,1) if channel else 0.0
-	oval(p, 32, 19, Color("#142e2e"))
-	oval(p, 29, 16, Color("#39685e"))
-	oval(p, 26, 13, Color("#254743"))
-	for x in [-22, 19]:
-		px(p.x + x, p.y - 22, 5, 26, INK)
-		px(p.x + x + 1, p.y - 22, 3, 21, Color("#6b8c79"))
-		px(p.x + x + 1, p.y - 27, 3, 5, TEAL)
-	for k in 16:
-		var a := k * TAU / 16
-		var pulse := 0.6 + 0.4 * sin(game.clock * 3 + a)
-		px(p.x + cos(a) * 26, p.y + sin(a) * 13, 2, 2, Color(TEAL, pulse))
-	var w := 1 + int((1 + sin(game.clock * 3)) * 2)
-	px(p.x - w, p.y - 11, w * 2, 10, Color(TEAL, 0.55))
-	px(p.x - 1, p.y - 13, 2, 14, TEAL)
-	if index<0 or game.pinned_gate!=index:
+	aim_ring(game.GATES[index],game.LOOT_RADIUS,Color(TEAL,.74))
+	if game.pinned_gate!=index:
 		return
-	var gate: Vector2 = game.GATES[index]
+	draw_gate_progress(p,game.GATES[index],channel,progress)
+
+func draw_gate_progress(p:Vector2,gate:Vector2,channel:bool,progress:float) -> void:
 	aim_ring(gate,game.LOOT_RADIUS,Color(TEAL,0.45))
 	if not channel:
 		var tip := p-Vector2(0,30+roundf(sin(game.clock*3)))
@@ -1866,166 +1532,6 @@ func draw_gate(p: Vector2, index: int) -> void:
 			var t := fposmod(game.clock*(1+progress)+j/3.0,1)
 			var spark := p+Vector2(side*(16+4*t),-4-t*(25+10*progress))
 			px(spark.x,spark.y,2,3,Color(TEAL,1-t))
-
-func draw_waystone(p: Vector2) -> void:
-	oval(p, 15, 6, SHADE)
-	px(p.x - 6, p.y - 18, 12, 18, INK)
-	px(p.x - 4, p.y - 23, 8, 23, Color("#536d61"))
-	px(p.x - 3, p.y - 23, 5, 2, Color("#abc4a0"))
-	px(p.x - 1, p.y - 18, 2, 11, TEAL)
-	px(p.x - 3, p.y - 15, 6, 2, TEAL)
-
-func draw_walking_tree(p:Vector2,w:Dictionary)->void:
-	var swing:=roundf(3*sin(w.stride*.16))
-	var emerging:=clampf((game.clock-w.awoke)/.62,0,1)
-	var crown:=p-Vector2(0,4+absf(swing)*.5+3*sin(emerging*PI))
-	if emerging<1:
-		var root:=at(w.rooted_at)
-		for i in 6:
-			var spoke:=Vector2.from_angle(i*TAU/6+.2)
-			var clod:=root+spoke*Vector2(17,9)*emerging-Vector2(0,8*sin(emerging*PI))
-			px(clod.x,clod.y,3,2,Color("#c9ae78",1-emerging))
-	oval(p,16,5,SHADE)
-	var veil:=1.0
-	var overlap:=Rect2(p-Vector2(23,44),Vector2(46,47))
-	var hero:=at(game.player)
-	if hero.y<=p.y and overlap.has_point(hero-Vector2(0,10)):veil=.23
-	if veil>0.3:
-		for enemy in game.enemies:
-			var foe:=at(enemy.p)
-			if enemy.hp>0 and foe.y<=p.y and overlap.has_point(foe-Vector2(0,9)):
-				veil=.23 if enemy.get("boss",false) else .38;break
-	var reach:=sin(clampf((w.get("swing_end",0.0)-game.clock)/.32,0,1)*PI)
-	px(crown.x-5,crown.y-21,11,21,INK)
-	px(crown.x-4,crown.y-21,8,17,Color("#7a684b"))
-	px(crown.x-2,crown.y-19,2,16,Color("#bba16b"))
-	draw_prop(crown-Vector2(0,6*emerging),w,veil,true)
-	for side in [-1,1]:
-		var shoulder:=crown+Vector2(side*5,-16)
-		var elbow:=crown+Vector2(side*(10-side*swing),-21)
-		var claw:=crown+Vector2(side*(17-side*swing),-16-swing*side)
-		if side==w.face:
-			elbow+=Vector2(side*4,2)*reach;claw+=Vector2(side*9,3)*reach
-		draw_polyline(PackedVector2Array([shoulder,elbow,claw,claw+Vector2(side*2,-3)]),INK,4)
-		draw_polyline(PackedVector2Array([shoulder,elbow,claw]),Color("#a49165"),2)
-		px(claw.x-2,claw.y-4,3,2,Color("#c5df83"))
-		var hip:=crown+Vector2(side*3,-3)
-		var knee:=p+Vector2(side*(5+swing),-4)
-		var heel:=p+Vector2(side*(8+swing),1-absf(maxf(0,side*swing)))
-		draw_polyline(PackedVector2Array([hip,knee,heel,heel+Vector2(side*3,0)]),INK,4)
-		draw_polyline(PackedVector2Array([hip,knee,heel]),Color("#ad905c"),2)
-	var eye:=crown+Vector2(int(w.face)*2,-11)
-	px(eye.x-5,eye.y-1,10,5,Color("#584d36"))
-	px(eye.x-4,eye.y,3,2,Color("#e0f59d"));px(eye.x+2,eye.y,2,2,Color("#e0f59d"))
-	px(p.x-8,p.y+4,16,3,INK);px(p.x-7,p.y+5,14*w.hp/w.max_hp,1,Color("#a4df78"))
-
-func draw_prop(p: Vector2, prop: Dictionary,foliage_alpha:=1.0,canopy_only:=false) -> void:
-	var x := p.x
-	var y := p.y
-	var v: int = prop.v
-	match prop.kind:
-		0:
-			if not canopy_only:
-				oval(p + Vector2(5, 0), 18, 8, SHADE)
-				px(x - 4, y - 21, 8, 23, Color("#252c2a"))
-				px(x - 2, y - 20, 3, 19, Color("#75604a"))
-				px(x + 3, y - 5, 5, 4, Color("#393b30"))
-			var height := 38 + v * 5
-			var greens := [Color("#254537"), Color("#375a42"), Color("#4a7051"), Color("#66845a")]
-			if canopy_only:greens=[Color("#3e624a"),Color("#4f7855"),Color("#719165"),Color("#a6bd7d")]
-			for i in 4:greens[i].a=foliage_alpha
-			var outline:=Color("#1a302a",foliage_alpha)
-			for level in 4:
-				var yy := y - height + level * 8
-				var width := 3 + level * 5 + v
-				for j in 7:
-					var w := width + j
-					px(x - w, yy + j * 2, w * 2 + 1, 2, outline)
-					if j > 0 and j < 6:
-						px(x - w + 2, yy + j * 2, w * 2 - 4, 2, greens[1 if j > 3 else 2])
-						px(x - w + 3, yy + j * 2, maxi(2, w - 5), 1, greens[3])
-				px(x + width + 1, yy + 10, 3, 3, greens[0])
-		1:
-			oval(p, 12, 6, SHADE)
-			px(x - 9, y - 12, 18, 13, INK)
-			px(x - 7, y - 16 - v * 2, 12, 16 + v * 2, Color("#536563"))
-			px(x - 5, y - 17 - v * 2, 8, 3, Color("#78897c"))
-			px(x + 4, y - 10, 5, 9, Color("#394d4a"))
-			px(x - 7, y - 6, 5, 2, Color("#6d856a"))
-			px(x - 1, y - 11, 2, 4, Color("#303d3e"))
-		2:
-			var grass := Color("#6e8d60") if v >= 2 else Color("#526f50")
-			px(x - 3, y - 5, 1, 4, grass)
-			px(x - 2, y - 3, 2, 2, grass)
-			px(x, y - 7, 1, 6, grass)
-			px(x + 2, y - 4, 1, 3, grass)
-		3:
-			var cap := Color("#dca369") if v >= 2 else Color("#9688b1")
-			px(x - 1, y - 5, 1, 5, Color("#b1a98d"))
-			px(x - 3, y - 8, 5, 3, cap)
-			px(x - 2, y - 9, 3, 1, cap.lightened(0.27))
-			px(x + 4, y - 4, 3, 2, cap.darkened(0.22))
-
-func draw_chest(p: Vector2, chest: Dictionary) -> void:
-	if not PhoneFrame.bounds.grow(20).has_point(p):
-		return
-	oval(p, 13, 6, SHADE)
-	if is_same(chest,game.pinned_site):
-		var tip := p+Vector2(0,-26+roundf(sin(game.clock*4)))
-		var marker := PackedVector2Array([tip+Vector2(-4,-4),tip,tip+Vector2(4,-4)])
-		draw_polyline(marker,INK,4)
-		draw_polyline(marker,GOLD,2)
-	if chest.kind=="archive":
-		var searched: bool = chest.open and game.site_phase(chest)>=0.28
-		px(p.x-10,p.y-18,20,17,INK)
-		px(p.x-8,p.y-16,16,13,Color("#62464d"))
-		for y in [-17,-9,-2]:
-			px(p.x-11,p.y+y,22,2,Color("#a6795f"))
-		for i in (2 if searched else 5):
-			var x := p.x-7+i*3
-			var y := p.y-15+(i%2)
-			px(x,y,2,5,Color("#b3949f") if searched else game.SITE_STYLE.archive.color)
-			px(x,y+1,2,1,Color("#efddb9"))
-		if not searched:
-			px(p.x-6,p.y-6,10,3,Color("#efd8af"))
-			px(p.x-2,p.y-7,2,5,Color("#ac648c"))
-		return
-	if chest.kind=="crystal":
-		var tint: Color = shard_colors.get(chest.tag,game.SITE_STYLE.crystal.color)
-		var broken: bool = chest.open and game.site_phase(chest)>=game.QUARRY_STRIKE
-		px(p.x-9,p.y-4,18,5,INK)
-		for i in 3:
-			var x := p.x-8+i*6
-			var h := (4+i%2) if broken else [12,19,10][i] as int
-			var y := p.y-h
-			px(x+1,y,3,h-2,INK)
-			px(x,y+3,5,maxi(2,h-5),INK)
-			px(x+1,y+2,3,maxi(1,h-5),tint.darkened(0.55) if broken else tint)
-			if not broken:
-				px(x+1,y+3,1,h-7,tint.lightened(0.65))
-		return
-	if not chest.open:
-		oval(p, 22, 11, Color(0.93, 0.57, 0.21, 0.17))
-		px(p.x - 9, p.y - 13, 18, 15, INK)
-		px(p.x - 8, p.y - 12, 16, 5, Color("#b97846"))
-		px(p.x - 8, p.y - 6, 16, 6, Color("#77523b"))
-		for x in [-6, 5]:
-			px(p.x + x, p.y - 12, 2, 12, GOLD)
-		px(p.x - 2, p.y - 7, 4, 4, Color("#ffedb3"))
-		var bob := roundf(sin(game.clock * 3) * 2)
-		px(p.x - 1, p.y - 22 + bob, 3, 3, GOLD)
-	else:
-		var t := 1.0
-		if game.chest_notice_left>0 and is_same(chest,game.chest_receipt.chest):
-			t = clampf((game.CHEST_NOTICE-game.chest_notice_left)/0.18,0,1)
-		var lid := p.y-12-roundf(5*sin(t*PI/2))
-		px(p.x-9,lid,18,7,INK)
-		px(p.x-8,lid+1,16,4,Color("#957350"))
-		for x in [-6,5]:
-			px(p.x+x,lid+1,2,4,GOLD)
-		px(p.x - 10, p.y - 10, 20, 11, INK)
-		px(p.x - 8, p.y - 9, 16, 3, Color("#443a31"))
-		px(p.x - 8, p.y - 4, 16, 4, Color("#827051"))
 
 func draw_chest_prize() -> void:
 	var receipt: Dictionary = game.chest_receipt
@@ -2087,76 +1593,14 @@ func mote_lift(mote: Dictionary) -> float:
 	var age := clampf((game.clock-float(mote.get("born",-1.0)))/0.32,0,1)
 	return 6-roundf(sin(game.clock*4.8+mote.p.x*0.09)-sin(age*PI)*8)
 
-func draw_mote(p: Vector2, mote: Dictionary) -> void:
-	var shard: bool = mote.tag!=""
-	var c: Color = shard_colors.get(mote.tag,Color("#63d8ff"))
-	oval(p,5,2,Color(c,0.22))
-	var y := p.y-mote_lift(mote)
-	if mote.has("pull_dir"):
-		var tail: Vector2 = (game.project(mote.p)-game.project(mote.p+mote.pull_dir)).normalized()
-		var center := Vector2(p.x,y)
-		draw_line((center+tail*3).round(),(center+tail*9).round(),Color(c,0.6),2)
-		draw_circle((center+tail*12).round(),1,Color(c,0.4))
-	if shard:
-		var a := Vector2(p.x,y)
-		draw_colored_polygon(PackedVector2Array([a+Vector2(-5,5),a+Vector2(-3,-2),a+Vector2(5,-6),a+Vector2(3,2)]),INK)
-		draw_colored_polygon(PackedVector2Array([a+Vector2(-3,3),a+Vector2(-2,-1),a+Vector2(3,-4),a+Vector2(2,1)]),c)
-		draw_line(a+Vector2(-2,2),a+Vector2(2,-2),c.lightened(0.65),1)
-		px(p.x+5,y-6,2,1,GOLD)
-	else:
-		var r := 2+floori((mote.amount-3)/3.0)
-		px(p.x-r-1,y-r+1,2*r+3,2*r-1,INK)
-		px(p.x-r+1,y-r-1,2*r-1,2*r+3,INK)
-		px(p.x-r,y-r+1,2*r+1,2*r-1,c)
-		px(p.x-r+1,y-r,2*r-1,2*r+1,c)
-		px(p.x-1,y-1,2,1,Color.WHITE)
-
-func draw_drop(p: Vector2, item: Dictionary) -> void:
-	var c: Color = game.BLUEPRINTS[item.id].color
-	oval(p, 11, 5, Color(c, 0.18))
-	var y := p.y-7+roundf(2*sin(game.clock*4))
-	if game.recent_chest_item(item) and game.chest_receipt.slot<0:
-		var t := clampf((game.CHEST_NOTICE-game.chest_notice_left)/game.CHEST_LIFT,0,1)
-		y -= roundf(14*sin(t*PI)+5*(1-t))
-	draw_seal_token(Vector2(p.x,y),c)
-
 func draw_seal_token(center: Vector2, c: Color) -> void:
 	px(center.x-3,center.y-3,7,7,INK)
 	px(center.x-2,center.y-2,5,5,c)
 	px(center.x-1,center.y-2,1,2,Color("#fff1bb"))
 
 func draw_wall(p: Vector2, item: Dictionary) -> void:
-	if stage!=null:
-		draw_rect(Rect2(p-Vector2(6,24),Vector2(12,3)),INK)
-		draw_rect(Rect2(p-Vector2(5,23),Vector2(10*clampf(item.hp/item.max_hp,0.,1.),1)),GOLD)
-		return
-	var w := 12.0
-	var h := 9.0
-	var x := p.x - w / 2
-	var y := p.y - h / 2
-	var age:float=game.clock-item.born if item.has("born") else game.WALL_LIFE-item.ttl
-	var rise := roundf(2+11*smoothstep(0,0.22,age))
-	var top := y-rise
-	px(x + 2, y + 1, w + 3, h + 2, SHADE)
-	if item.get("metal",false):
-		px(x,top,w,h+rise,Color("#293638"))
-		px(x+1,top+1,w-2,h+rise-2,Color("#777d72"))
-		px(x+2,top+1,w-4,3,Color("#c6ccb4"))
-		px(x+1,top+4,2,h+rise-5,Color("#a8aea2"))
-		px(x+1,y+h-4,w-2,2,Color("#424f51"))
-		for side in [2,8]:
-			px(x+side,top+5,2,2,item.color)
-	else:
-		px(x,top,w,h+rise,Color("#342e29"))
-		px(x+1,top+1,w-2,h-1,Color("#b79a6d"))
-		px(x+1,top+h,w-2,maxf(1,rise-1),Color("#866247"))
-		px(x+2,top+2,w-4,1,item.color)
-		px(x+4,top+6,2,minf(8,rise),Color("#5c4b3d"))
-	if item.hp < item.max_hp * 0.55:
-		px(x+w-5,top+6,2,minf(10,rise),INK)
-	px(p.x-5,top-5,10,3,INK)
-	var ratio := clampf(item.hp / item.max_hp, 0, 1)
-	px(p.x-4,top-4,ceilf(8*ratio),1,TEAL if ratio>=0.55 else GOLD)
+	draw_rect(Rect2(p-Vector2(6,24),Vector2(12,3)),INK)
+	draw_rect(Rect2(p-Vector2(5,23),Vector2(10*clampf(item.hp/item.max_hp,0.,1.),1)),GOLD)
 
 func flight_height(left: float) -> float:
 	return roundf(10*smoothstep(0,0.16,game.FLIGHT_TIME-left)*smoothstep(0,0.22,left))
@@ -2166,35 +1610,6 @@ func draw_veil_sight(world: Vector2, ink: Color) -> void:
 		var a := TAU*i/16
 		var b := a+TAU/42
 		draw_line(at(world+Vector2.from_angle(a)*game.Details.VEIL_SIGHT),at(world+Vector2.from_angle(b)*game.Details.VEIL_SIGHT),ink)
-
-func draw_mantle(p:Vector2,face:int,t:float,moving:bool) -> void:
-	var neck:=p+Vector2(-2*face,-19)
-	for j in 2:
-		var strip:=PackedVector2Array()
-		for i in 7:
-			var x:=i*(2.7 if moving else 1.6)
-			var y:=i*(0.3 if moving else 0.85)+sin(t*6.4-i*0.86+j)*i*.52+j*1.5
-			strip.append((neck+Vector2(-face*x,y)).round())
-		draw_polyline(strip,INK,4 if j==0 else 3)
-		draw_polyline(strip,Color("#d45941") if j==0 else Color("#8d3d57"),2)
-	var flick:=int(t*9)%4
-	var crest:=p+Vector2(-face*2,-30)
-	draw_polyline(PackedVector2Array([crest,crest+Vector2(-face*(2+flick),-3),crest+Vector2(-face*(4+flick),-4-flick)]),Color("#78e8cf"),2)
-
-func strider_pose(moving:bool,cycle:float,lift:float,running:bool) -> Array:
-	var pose:=HERO.duplicate()
-	if lift>2:
-		pose[13]="..oTTTo..oTTo..."
-		pose[14]=".osso....oTo...."
-		pose[15]=".ooo.....oo....."
-	elif moving:
-		var frame:=posmod(floori(cycle*1.27),8)
-		var shin:=["...oTo...oTo....","..oso....oTTo...","..oso.....oso...","...oso...oTo....","....oTo.oTo.....",".....ososo......",".....oTTToo.....","....oTo..oTo...."]
-		var boot:=["..oooo...oooo...",".oooo.....ooo...",".ooo......oooo..","..oooo...ooo....","...ooo..oooo....","....ooooo.......","....ooo.ooo.....","...ooo...oooo..."]
-		pose[14]=shin[frame]
-		pose[15]=boot[frame]
-		if running:pose[12]=".oTTTRRRTTo....."
-	return pose
 
 func draw_wind_wings(body:Vector2,face:int,clock:float,lift:float) -> void:
 	var back:=body-Vector2(face*2,20)
@@ -2238,11 +1653,9 @@ func draw_master_clock(p:Vector2) -> void:
 
 func draw_hero(p: Vector2) -> void:
 	var lift := flight_height(game.wing_pose_time())
-	if stage==null:oval(p + Vector2(0, 1), 12-lift*0.3, 5-lift*0.10, SHADE)
 	if game.passive_totals.get("clock_rank",0)==9:draw_master_clock(p)
 	var bob := int(game.walking and sin(game.stride*2) > 0)
 	var hit: float = game.flinch/game.FLINCH_SPAN
-	var light := Color("#95ddd0").lerp(Color("#ffe0bd"),hit)
 	var covered: bool = game.veil_left()>0
 	var revealed := false
 	if covered:
@@ -2254,24 +1667,19 @@ func draw_hero(p: Vector2) -> void:
 				draw_polyline(PackedVector2Array([at(tip-dir_to.rotated(0.7)*6),at(tip),at(tip-dir_to.rotated(-0.7)*6)]),Color("#ffd29b"),2)
 		draw_veil_sight(game.player,Color("#f19a71") if revealed else Color("#b7a5d8aa"))
 	var running: bool = game.walking and game.sprint_left>0 and game.fly_left<=0
-	var pose := strider_pose(game.walking,game.stride,lift,running)
 	var t: float = 1.0-game.gesture/game.gesture_span
 	var accent := sin(PI*t)
 	var face: int = game.gesture_face if game.gesture > 0 else game.facing
 	var dir: Vector2 = game.gesture_dir
 	var body := p - Vector2(0,bob+lift)
-	var site := {}
-	var phase := 1.0
 	if game.chest_notice_left>0 and game.gesture<=0 and hit<=0 and game.extraction<=0 and not game.walking and lift==0:
-		site = game.chest_receipt.chest
-		phase = game.site_phase(site)
+		var site:Dictionary = game.chest_receipt.chest
+		var phase:float = game.site_phase(site)
 		if phase<1 and game.player.distance_to(site.p)<game.LOOT_RADIUS:
 			var dx: float = at(site.p).x-p.x
 			if absf(dx)>1:
 				face = 1 if dx>0 else -1
 			body += Vector2(face*2,2)*sin(PI*phase)
-		else:
-			site = {}
 	if hit>0:
 		var recoil := sin((1-hit)*PI)
 		body += (game.impact_dir*4*recoil+Vector2(0,2*recoil)).round()
@@ -2303,12 +1711,6 @@ func draw_hero(p: Vector2) -> void:
 			for i in 3:
 				var a := TAU*i/3.0+life
 				draw_arc(body-Vector2(0,14),15+(1-life)*3,a,a+1.3,8,Color(Color("#ff99ab"),life),2)
-	if stage==null:draw_mantle(body,face,game.gait_clock,running or game.walking)
-	var coat := Color("#334a64")
-	if covered:
-		coat = Color("#604968") if revealed else Color("#494364")
-		light = Color("#ccbbec").lerp(light,hit)
-	if stage==null:sprite(pose, {"o": INK, "T": coat.lerp(Color("#e2a49b"),hit*0.65), "t": light, "S": Color("#eecc9d"), "s": Color("#bf875e"), "R": Color("#ad4e39"), "r": Color("#f39254")}, body, face, 2)
 	if covered:
 		var eye := body-Vector2(0,38)
 		var lid := PackedVector2Array([eye+Vector2(-6,0),eye+Vector2(-3,2),eye+Vector2(3,2),eye+Vector2(6,0)])
@@ -2317,14 +1719,9 @@ func draw_hero(p: Vector2) -> void:
 		if revealed:
 			draw_polyline(PackedVector2Array([eye+Vector2(-6,0),eye+Vector2(-2,-3),eye+Vector2(2,-3),eye+Vector2(6,0)]),Color("#ffc78c"),2)
 			px(eye.x-1,eye.y-1,3,3,Color("#ff8567"))
-	if not site.is_empty():
-		draw_site_hand(body,site,phase,face)
 	if game.extraction>0:
 		var progress: float = 1-game.extraction/game.EXTRACT_TIME
 		var center := body-Vector2(0,17+roundf(4*progress))
-		for side in [-1,1]:
-			var palm := center+Vector2(side*(8-3*progress),0)
-			draw_cast_hand(body+Vector2(side*5,-11),palm)
 		draw_arc(center,3+2*progress,game.clock*3,game.clock*3+PI*1.6,9,TEAL,1)
 	if hit>0 and game.impact_dir!=Vector2.ZERO:
 		var ray: Vector2 = -game.impact_dir
@@ -2352,35 +1749,23 @@ func draw_hero(p: Vector2) -> void:
 			px(bead.x-2,bead.y-1,4,4,Color("#af4058"))
 			px(bead.x-1,bead.y-2,2,3,Color("#ffc1b4"))
 	if game.gesture > 0 and game.gesture_kind!="basic":
-		var elbow := body+Vector2(3*face,-14)
-		var palm := elbow+dir*(6+9*(1-t))
 		match game.gesture_kind:
 			"plant":
-				palm = elbow+Vector2(face*(5+accent*3),-9+15*accent)
 				if t < 0.8:
 					var foot := p+Vector2(face*7,-1)
 					draw_line(foot,foot+Vector2(face*(3+10*t),0),Color(game.gesture_color,1-t),2)
 			"gather":
-				for side in [-1,1]:
-					var tip := body+Vector2(side*(10-6*accent),-14-4*accent)
-					draw_cast_hand(body+Vector2(side*5,-12),tip)
 				draw_arc(body-Vector2(0,18),3+5*(1-t),-PI*t,PI*(1.6-t),12,game.gesture_color)
 			"sweep":
+				var elbow := body+Vector2(3*face,-14)
 				var turn := dir.rotated(lerpf(-1.1,0.7,t)*face)
-				palm = elbow + turn*13
 				draw_arc(elbow,13,turn.angle()-0.5,turn.angle(),5,game.gesture_color)
 			"conduct":
-				palm = body+conductor_hand(dir,face,t)
-				var back := body+Vector2(-face*8,-15+4*accent)
-				draw_cast_hand(body+Vector2(-face*4,-12),back)
+				var palm := body+conductor_hand(dir,face,t)
 				var spark := dir.orthogonal()
 				for side in [-1,1]:
 					var tip: Vector2 = palm+spark*side*6*(1-t)
 					draw_line(tip.round(),(tip+dir*3-spark*side*2).round(),game.gesture_color)
-			"launch": palm = elbow-dir*(5+accent*5)
-		if game.gesture_kind not in ["gather","fold"]:
-			draw_cast_hand(elbow,palm)
-	px(p.x - 1, p.y - 39 - lift, 3, 2, TEAL)
 
 func draw_recovery(body: Vector2) -> void:
 	var t: float = clampf(1-game.recovery_glow/game.RECOVER_SPAN,0,1)
@@ -2402,33 +1787,6 @@ func draw_recovery(body: Vector2) -> void:
 			var c := Color(Color("#acf5b9"),1-t*t)
 			px(cross.x-1,cross.y-3,2,6,c)
 			px(cross.x-3,cross.y-1,6,2,c)
-
-func draw_site_hand(body: Vector2, site: Dictionary, t: float, face: int) -> void:
-	var shoulder := body+Vector2(face*4,-15)
-	var contact := at(site.p)-Vector2(0,11)
-	var palm := shoulder.move_toward(contact,5+9*sin(PI*t)).round()
-	if site.kind=="crystal":
-		var high := shoulder+Vector2(face*10,-18)
-		var parked := shoulder+Vector2(face*8,-6)
-		var head := parked.lerp(high,smoothstep(0,0.24,t))
-		head = head.lerp(contact,smoothstep(0.24,game.QUARRY_STRIKE,t))
-		head = head.lerp(parked,smoothstep(0.54,0.96,t)).round()
-		palm = shoulder.lerp(head,0.46).round()
-		var axis := palm.direction_to(head)
-		var cross := axis.orthogonal()*5
-		draw_line(palm-axis*3,head,INK,4)
-		draw_line(palm-axis*3,head,Color("#b68a5c"),2)
-		draw_polyline(PackedVector2Array([head-cross-axis*2,head,head+cross-axis*2,head+cross*1.3-axis*4]),Color("#ced8d0"),3)
-	elif site.kind=="archive":
-		palm = shoulder.lerp(contact,0.86*smoothstep(0,0.28,t)*(1-smoothstep(0.30,0.82,t))).round()
-	draw_line(shoulder,palm,INK,5)
-	draw_line(shoulder,palm,Color("#478d80"),3)
-	px(palm.x-1,palm.y-1,3,3,Color("#eecc9d"))
-
-func draw_cast_hand(elbow: Vector2, palm: Vector2) -> void:
-	draw_line(elbow.round(),palm.round(),INK,5)
-	draw_line(elbow.round(),palm.round(),game.gesture_color.darkened(0.28),3)
-	draw_rect(Rect2(palm.round()-Vector2(2,2),Vector2(4,4)),game.gesture_color.lightened(0.4))
 
 func draw_fold(foot: Vector2, departing: bool) -> void:
 	var life: float = game.gesture/game.gesture_span
@@ -2533,257 +1891,33 @@ func foe_color(enemy: Dictionary) -> Color:
 		return Color("#cc605c") if enemy.get("awakened",false) else Color("#bc6548")
 	return FOE_COLORS[enemy.kind]
 
-func foe_palette(color: Color, bright: Color) -> Dictionary:
-	return {"o":INK,"b":color,"B":bright,"R":Color("#8c404c"),"r":Color("#e79779"),"Y":Color("#ffe388"),"O":Color("#543e55")}
-
-func draw_defeat(p: Vector2, fallen: Dictionary) -> void:
-	var t := clampf(fallen.age/fallen.span,0,1)
-	var fade := 1.0-smoothstep(0.50,1.0,t)
-	var color := foe_color(fallen)
-	var palette := foe_palette(color,color.lightened(0.36))
-	for key in palette:
-		palette[key] = Color(palette[key].lerp(GOLD,0.4*(1-smoothstep(0,0.22,t))),fade)
-	var rows: Array = game.BiomeFoes.FORMS[fallen.species].rows if fallen.has("species") else (LORD if fallen.boss else FOE_BODIES[fallen.kind])
-	var s := 3 if fallen.boss else 2
-	var face: int = fallen.face
-	var fall := smoothstep(0.0,0.68,t)
-	oval(p,12+3*fall,4,Color(SHADE,0.45*fade))
-	if fallen.boss or fallen.kind==4:
-		draw_set_transform(p,0,Vector2(1+0.18*fall,1-0.72*fall))
-		sprite(rows,palette,Vector2.ZERO,face,s)
-		draw_set_transform_matrix(Transform2D.IDENTITY)
-		for i in 6:
-			var x := (-1 if i%2 else 1)*(7+(i+1)*4*fall)
-			px(p.x+x,p.y-2-(3+i)*sin(t*PI),3,2,Color(color.lightened(0.3),fade))
-	elif fallen.kind in [2,3,6,7,8]:
-		# Bands lift at different speeds so the original silhouette separates from the ground.
-		for band in 3:
-			var start := floori(rows.size()*band/3.0)
-			var end := floori(rows.size()*(band+1)/3.0)
-			var drift := Vector2(face*(1 if band%2 else -1)*fall*(2+band),-(rows.size()-end)*s-(3-band)*fall*5)
-			sprite(rows.slice(start,end),palette,p+drift.round(),face,s)
-	else:
-		draw_set_transform(p-Vector2(face*5*fall,0),-face*fall*1.20,Vector2(1,1-0.22*fall))
-		sprite(rows,palette,Vector2.ZERO,face,s)
-		draw_set_transform_matrix(Transform2D.IDENTITY)
-
-func draw_guise(p:Vector2,form:Dictionary,face:int,moving:bool) -> void:
+func draw_guise(p:Vector2,form:Dictionary) -> void:
+	if form.get("aspect","foe")!="device":return
 	var world:Vector2=game.unproject(p+game.camera.round())
 	match form.get("aspect","foe"):
-		"prop":draw_prop(p,form);return
-		"chest":draw_chest(p,form);return
-		"gate":draw_gate(p,-2);return
-		"pool":draw_pool(p,false);return
-		"stone":draw_waystone(p);return
-		"drop":draw_drop(p,form);return
-		"mote":draw_mote(p,{"tag":form.tag,"amount":5,"p":world});return
-		"wall":draw_wall(p,{"hp":18,"max_hp":18,"metal":form.metal,"color":GOLD,"ttl":1});return
-		"ally":draw_mantle(p,face,game.clock,moving);sprite(strider_pose(moving,game.clock*10,0,false),{"o":INK,"T":Color("#264e72"),"t":Color("#7cd8f4"),"S":GOLD,"s":GOLD,"R":TEAL,"r":TEAL},p,face,2);return
-		"sword":game.swords.draw_blade(self,p,1.0);return
 		"device":
 			match form.device:
-				"beacon":draw_candelabrum(p,{"timer":0.0,"charges":3})
 				"budlamp":draw_bud_lamp(p,{"p":world,"ttl":3.0,"picked":0})
 				"shield":draw_zone({"p":world,"ttl":3.0,"r":game.Catalog.Program.STONE_SHIELD.radius,"stone_hp":game.Catalog.Program.STONE_SHIELD.capacity,"color":Color("#deb077")})
 				"mine":draw_device(p,{"p":world,"ttl":1.0,"deployable":"mine"},GOLD)
-				"lure":sprite(LURE_SHADE,{"o":INK,"D":Color("#675380"),"d":Color("#514069"),"l":Color("#ad8ccb"),"L":Color("#f2d8ff")},p,1,2)
 			return
-	var skin:={"kind":form.kind,"boss":form.get("boss",false),"charge":0.0,"phase":0.0,"stride":game.clock*11 if moving else 0.0,"face":face,"flash":0.0,"attack":0.0}
-	if form.has("species"):skin.species=form.species
-	draw_enemy(p,skin,{},true)
 
-func draw_enemy(p: Vector2, enemy: Dictionary, medicine: Dictionary, disguised:=false) -> void:
-	if stage!=null and not disguised:
-		var chief:bool=enemy.get("boss",false)
-		var condition:String=enemy.get("field_status","")
-		if condition!="":draw_unit_control(p,condition,chief)
-		if enemy.has("lance"):draw_lance_lane(enemy)
-		if game.raised_shield(enemy):draw_guard_arc(enemy)
-		var source:=p-Vector2(0,16)
-		if enemy.has("siphon"):
-			draw_dashed_line(source,at(game.player)-Vector2(0,15),Color("#91ddf2"),1,4)
-		if enemy.has("glean"):
-			var pickup:=at(enemy.glean.mote.p)-Vector2(0,mote_lift(enemy.glean.mote))
-			draw_dashed_line(source,pickup,Color("#9acbc4"),1,3)
-		if medicine.has(enemy.id):
-			var target:=at(medicine[enemy.id].p)-Vector2(0,12)
-			draw_dashed_line(source,target,TEAL,1,3)
-		draw_foe_bars(p-Vector2(0,18 if chief else 1),enemy,medicine)
-		return
-	oval(p + Vector2(1, 1), 12, 5, SHADE)
-	var bob := roundf(sin(game.clock * 4 + enemy.phase)*0.55 + absf(sin(enemy.get("stride",0.0)))*0.65)
-	var color := foe_color(enemy)
-	var boss: bool = enemy.get("boss", false)
-	if boss:
-		if enemy.charge > 0:
-			bob = -roundf(4*(1-enemy.charge/game.lord_attack(enemy).wind))
-		elif enemy.get("recovery",0.0)>0:
-			bob = roundf(3*enemy.recovery/game.LORD_RECOVERY)
-	var status: String = enemy.get("field_status","")
-	if status=="冻结":
-		bob = 0
-		color = color.lerp(Color("#bad8fa"),0.6)
-	var bright := color.lightened(0.32) if enemy.flash <= 0 else Color("#ffe0ab")
-	if enemy.has("swing"):
-		var swing: Dictionary = enemy.swing
-		var facing: Vector2 = (at(enemy.p+swing.dir*5)-at(enemy.p)).normalized()
-		var reach: float = 4.0 if swing.struck else -2.0*(1.0-swing.left/swing.rule.wind)
-		p += (facing*reach).round()
-	var body: Array = game.BiomeFoes.FORMS[enemy.species].rows if enemy.has("species") else (LORD if boss else FOE_BODIES[enemy.kind])
-	sprite(body,foe_palette(color,bright),p+Vector2(0,bob),enemy.face,3 if boss else 2)
-	match enemy.kind:
-		13:
-			var wind := clampf(1-enemy.breach.left/game.BREACH.wind,0,1) if enemy.has("breach") else 0.0
-			var grip := p+Vector2(enemy.face*8,bob-11)
-			var head := grip+Vector2(enemy.face*(6-9*wind),-9-10*wind)
-			var follow := clampf((enemy.get("breach_impact",0.0)-game.clock)/0.20,0,1)
-			head += Vector2(enemy.face*7,12)*follow
-			draw_line(grip,head,INK,4)
-			draw_line(grip,head,Color("#d5a66e"),2)
-			px(head.x-6,head.y-3,13,6,INK)
-			px(head.x-5,head.y-2,11,3,Color("#bdcad0"))
-		12:
-			var wind: float = 1-enemy.throw_disc.left/game.DISC.wind if enemy.has("throw_disc") else 0.0
-			var hand := (p+Vector2(enemy.face*(11-4*wind),bob-12-13*wind)).round()
-			draw_line(p+Vector2(enemy.face*6,-14+bob),hand,INK,4)
-			if enemy.has("throw_disc") or enemy.attack<2.0:
-				draw_disc(hand,wind*PI*1.7,Color("#ffbc7d"))
-		11:
-			var lift := 0.0
-			if enemy.has("glean"):
-				lift = clampf((1.0-enemy.glean.left/game.GLEAN_WIND)*5,0,1)
-			var lamp := (p+Vector2(enemy.face*(12+2*lift),bob-9-12*lift)).round()
-			draw_line(p+Vector2(enemy.face*6,-13+bob),lamp-Vector2(0,4),INK,3)
-			px(lamp.x-4,lamp.y-4,9,9,INK)
-			px(lamp.x-3,lamp.y-3,7,6,Color("#5b9c9c"))
-			px(lamp.x-1,lamp.y-2,3,4,Color("#c9ffff") if enemy.has("glean") else Color("#9acbc4"))
-			for y in [-5,4]:
-				px(lamp.x-4,lamp.y+y,9,2,GOLD)
-			if enemy.has("glean"):
-				var mote: Dictionary = enemy.glean.mote
-				var source := at(mote.p)-Vector2(0,mote_lift(mote))
-				draw_arc(source,6,0,TAU,8,Color("#a1f2e9"),1)
-				var progress: float = 1-enemy.glean.left/game.GLEAN_WIND
-				for j in 4:
-					var t := fmod(progress*1.8+j*0.25,1)
-					var bead := (source.lerp(lamp,t)-Vector2(0,sin(PI*t)*9)).round()
-					px(bead.x,bead.y,2,2,Color("#bbefdf"))
-		10:
-			var spindle := p+Vector2(enemy.face*11,-18+bob)
-			if not enemy.has("weave"):
-				spindle.y += 5
-			draw_line(spindle-Vector2(0,5),spindle+Vector2(0,5),INK,4)
-			for dy in [-4,4]:
-				px(spindle.x-3,spindle.y+dy,7,2,GOLD)
-			for dy in [-2,0,2]:
-				px(spindle.x-2,spindle.y+dy,5,1,Color("#adf6da"))
-		9:
-			var lens := p+Vector2(0,-20+bob)
-			var pupil := Vector2(enemy.face*2,0)
-			if enemy.has("prism"):
-				var dir: Vector2 = enemy.prism.dir.rotated(game.prism_angle(enemy.prism.t))
-				pupil = (at(enemy.p+dir*6)-p).limit_length(4).round()
-				if enemy.prism.t>=0:
-					var tip := at(game.prism_tip(enemy.prism,game.prism_angle(enemy.prism.t)))
-					var joint := p.move_toward(tip,12).round()
-					draw_line(lens+pupil,joint,Color("#e9a367"),3)
-					draw_line(lens+pupil,joint,Color("#fff5d2"),1)
-			draw_circle(lens,5,INK)
-			draw_circle(lens,4,color.lightened(0.18))
-			draw_circle(lens+pupil,2,Color("#fff5d2"))
-		8:
-			var lift := 4 if enemy.has("rift") else 0
-			for side in [-1,1]:
-				var hand := p+Vector2(side*(11+lift),-12+bob-lift)
-				draw_polyline(PackedVector2Array([hand+Vector2(-side*2,3),hand+Vector2(side*3,-1),hand+Vector2(side*4,-8)]),INK,4)
-				draw_line(hand,hand+Vector2(side*4,-8),Color("#d6cdff"),2)
-		0,1:
-			if not boss:
-				var blade := p+Vector2(enemy.face*8,-11+bob)
-				var tip := blade+Vector2(enemy.face*(5 if enemy.kind==1 else 8),-6 if enemy.kind==1 else -11)
-				if enemy.has("swing"):
-					var swing: Dictionary = enemy.swing
-					var fwd: Vector2 = (at(enemy.p+swing.dir*10)-at(enemy.p)).normalized()
-					tip = blade+(fwd*17 if swing.struck else Vector2(-enemy.face*5,-14))
-				draw_line(blade,tip.round(),INK,4)
-				draw_line(blade,tip.round(),bright.lightened(0.26),2)
-		2:
-			var charge := clampf(1-enemy.lob.left/game.EMBER_WIND,0,1) if enemy.has("lob") else 0.0
-			var gem := p+Vector2(11*enemy.face,-22+bob-roundf(charge*9))
-			px(gem.x-1,gem.y,3,20,INK)
-			px(gem.x,gem.y+2,1,17,Color("#a97952"))
-			px(gem.x-2,gem.y-2,5,5,GOLD)
-			if enemy.has("lob"):
-				draw_circle(gem,2+3*charge,Color("#ff8d4b"))
-				draw_circle(gem,1+charge,Color("#fff1a6"))
-		3:
-			var patient: Dictionary = medicine.get(enemy.get("id",-1),{})
-			var mix := clampf(1-enemy.mend.left/game.MEND_WIND,0,1) if not patient.is_empty() else 0.0
-			var flask := p+Vector2(enemy.face*(10+roundf(2*mix)),-10+bob-roundf(9*mix))
-			px(flask.x-1,flask.y-4,3,3,INK)
-			px(flask.x-3,flask.y-1,7,6,INK)
-			px(flask.x-2,flask.y+2-roundf(2*mix),5,2+roundf(2*mix),TEAL)
-			if not patient.is_empty():
-				var dest := at(patient.p)-Vector2(0,12)
-				draw_dashed_line(flask,dest,Color(TEAL,0.65),1,3)
-				var bead := flask.lerp(dest,mix)-Vector2(0,roundf(sin(mix*PI)*4))
-				px(bead.x-3,bead.y-1,7,2,TEAL)
-				px(bead.x-1,bead.y-3,2,7,TEAL)
-		7:
-			var stem := p+Vector2(10*enemy.face,-16+bob)
-			draw_line(stem+Vector2(-2,12),stem+Vector2(2,-6),INK,3)
-			px(stem.x,stem.y-7,5,5,GOLD if enemy.has("sow") else bright)
-		4:
-			var shield := p+Vector2(enemy.face*(16 if enemy.has("swing") and enemy.swing.struck else 10),-16+bob)
-			if game.raised_shield(enemy):
-				var front := (at(enemy.p+enemy.swing.dir*20)-at(enemy.p)).normalized()
-				shield = p+Vector2(0,-14+bob)+front*12
-			px(shield.x-6,shield.y-6,12,15,INK)
-			px(shield.x-4,shield.y-4,8,10,color.lightened(0.3))
-			px(shield.x-1,shield.y-3,2,8,color.darkened(0.35))
-			if game.raised_shield(enemy):draw_guard_arc(enemy)
-		5:
-			var tip := p+Vector2(enemy.face*18,-19)
-			draw_line(p+Vector2(-enemy.face*5,-7),tip,INK,3)
-			draw_line(tip-Vector2(enemy.face*5,-3),tip,GOLD,2)
-			if enemy.has("lance"):draw_lance_lane(enemy)
-		6:
-			var focus := p+Vector2(enemy.face*11,-21+bob)
-			draw_line(focus+Vector2(0,14),focus,INK,3)
-			draw_polyline(PackedVector2Array([focus+Vector2(-4,-2),focus+Vector2(-3,2),focus,focus+Vector2(3,2),focus+Vector2(4,-2)]),Color("#9be7fa"),2)
-			if enemy.has("siphon"):
-				var channel: Dictionary = enemy.siphon
-				var dest := at(game.player)-Vector2(0,15+flight_height(game.wing_pose_time()))
-				var tint := Color("#91ddf2")
-				if channel.wind > 0:
-					draw_dashed_line(focus,dest,Color(tint,0.65),1,4)
-					draw_arc(focus,4+6*channel.wind/game.SIPHON_WINDUP,0,TAU,10,tint)
-				else:
-					draw_line(focus,dest,Color(tint,0.48))
-				for j in 3:
-					px(focus.x-5+j*4,focus.y-7,3,2,tint if j<channel.remaining else INK)
-	if status!="":
-		draw_unit_control(p,status,boss)
-	if boss:
-		var hand := p+Vector2(enemy.face*21,-17+bob)
-		var rise: float = 1.0-enemy.charge/game.lord_attack(enemy).wind if enemy.charge>0 else 0.0
-		hand.y -= roundf(10*rise)
-		if enemy.get("recovery",0.0)>0:
-			hand += Vector2(enemy.face*4,12)*(enemy.recovery/game.LORD_RECOVERY)
-		px(hand.x-5,hand.y-4,11,10,INK)
-		px(hand.x-4,hand.y-3,9,7,color.darkened(0.28))
-		px(hand.x-3,hand.y-3,7,2,GOLD)
-		if enemy.get("awakened",false):
-			var chest := p+Vector2(0,-23+bob)
-			draw_polyline(PackedVector2Array([chest+Vector2(-2,-6),chest+Vector2(1,-2),chest+Vector2(-1,0),chest+Vector2(2,5)]),GOLD,2)
-			if enemy.get("phase_glow",0.0)>0:
-				var glow: float = enemy.phase_glow/0.8
-				for i in 8:
-					var dir := Vector2.from_angle(i*TAU/8)
-					draw_line(chest+dir*(25-12*glow),chest+dir*(28-9*glow),Color(GOLD,glow),2)
-		p.y -= 23
-	if disguised:return
-	draw_foe_bars(p,enemy,medicine)
+func draw_enemy(p: Vector2, enemy: Dictionary, medicine: Dictionary) -> void:
+	var chief:bool=enemy.get("boss",false)
+	var condition:String=enemy.get("field_status","")
+	if condition!="":draw_unit_control(p,condition,chief)
+	if enemy.has("lance"):draw_lance_lane(enemy)
+	if game.raised_shield(enemy):draw_guard_arc(enemy)
+	var source:=p-Vector2(0,16)
+	if enemy.has("siphon"):
+		draw_dashed_line(source,at(game.player)-Vector2(0,15),Color("#91ddf2"),1,4)
+	if enemy.has("glean"):
+		var pickup:=at(enemy.glean.mote.p)-Vector2(0,mote_lift(enemy.glean.mote))
+		draw_dashed_line(source,pickup,Color("#9acbc4"),1,3)
+	if medicine.has(enemy.id):
+		var target:=at(medicine[enemy.id].p)-Vector2(0,12)
+		draw_dashed_line(source,target,TEAL,1,3)
+	draw_foe_bars(p-Vector2(0,18 if chief else 1),enemy,medicine)
 
 func draw_guard_arc(enemy:Dictionary)->void:
 	var rim:=PackedVector2Array()
@@ -2891,24 +2025,24 @@ func draw_unit_control(foot: Vector2, status: String, boss: bool) -> void:
 				draw_polyline(PackedVector2Array([mark+Vector2(-3,-2),mark,mark+Vector2(3,-2)]),Color("#99cdd4"),1)
 
 func draw_cursor() -> void:
-	var mouse := get_global_mouse_position().round()
+	var mouse := get_global_mouse_position()
 	if not game.world_pointer_at(mouse) or game.hot_swap>=0:
 		return
-	var color: Color = game.BLUEPRINTS[game.active_item().id].color
-	var x := mouse.x
-	var y := mouse.y
-	px(x - 6, y, 4, 1, color)
-	px(x + 3, y, 4, 1, color)
-	px(x, y - 6, 1, 4, color)
-	px(x, y + 3, 1, 4, color)
+	var color: Color = game.basic.COLORS[game.basic.kind] if game.basic.aiming else game.BLUEPRINTS[game.active_item().id].color
+	draw_set_transform(mouse,0.,Vector2.ONE/3.)
+	for axis in [Vector2.UP,Vector2.DOWN,Vector2.LEFT,Vector2.RIGHT]:
+		draw_line(axis*8.,axis*20.,Color(INK,.62),5.4,true)
+		draw_line(axis*8.,axis*20.,color,3.,true)
+	draw_set_transform(Vector2.ZERO)
 
 func aim_ring(world: Vector2, radius: float, color: Color, fill := false) -> void:
-	var pts := PackedVector2Array()
-	for i in 41:
-		pts.append(at(world + Vector2.from_angle(TAU * i / 40.0) * radius))
+	if radius<=0.:return
+	var center:=at(world)
 	if fill:
-		oval(at(world), radius, radius * game.FLAT.y, Color(color, 0.10))
-	draw_polyline(pts, color, 1)
+		oval(center, radius, radius * game.FLAT.y, Color(color, 0.10))
+	draw_set_transform(center,0.,game.FLAT/3.)
+	draw_arc(Vector2.ZERO,radius*3.,0.,TAU,clampi(ceili(radius*1.4),40,170),color,3.35,true)
+	draw_set_transform(Vector2.ZERO)
 
 func aim_arrow(start: Vector2, end: Vector2, color: Color, dotted := false) -> void:
 	var a := at(start)
@@ -2918,7 +2052,7 @@ func aim_arrow(start: Vector2, end: Vector2, color: Color, dotted := false) -> v
 	if dotted:
 		draw_dashed_line(a, b, color, 1, 4)
 	else:
-		draw_line(a, b, color, 1)
+		draw_line(a, b, color, 1, true)
 	var back := b.direction_to(a)
 	var head := b
 	var field_view := PhoneFrame.extend(Rect2(4,4,game.SIZE.x-8,222))
@@ -2927,7 +2061,7 @@ func aim_arrow(start: Vector2, end: Vector2, color: Color, dotted := false) -> v
 		if not field_view.has_point(head):
 			head = a
 	for angle in [-0.52, 0.52]:
-		draw_line(head, head + back.rotated(angle) * 5, color, 1)
+		draw_line(head, head + back.rotated(angle) * 5, color, 1, true)
 
 func aim_cross(world: Vector2, color: Color) -> void:
 	var p := at(world)
@@ -2988,9 +2122,12 @@ func draw_hour_dial(plan:Dictionary,rank:int,color:Color)->void:
 	draw_string(game.hud.type,tip+Vector2(4,10),msg,HORIZONTAL_ALIGNMENT_LEFT,-1,8,bad if plan.error!="" else color)
 
 func draw_aim(chain_order: Array, overlay_aim: Dictionary) -> void:
+	var mouse: Vector2 = game.touch_point if game.touch_controls else get_global_mouse_position()
+	if game.basic.aiming:
+		game.basic.draw_aim(self,mouse)
+		return
 	if game.armed_item.is_empty() and game.queued_cast.is_empty() and not Input.is_key_pressed(KEY_SHIFT):
 		if game.basic.remaining>0 or game.basic.pending.is_finite() or game.basic.held:return
-	var mouse: Vector2 = game.touch_point if game.touch_controls else get_global_mouse_position()
 	if game.touch_controls and game.armed_item.is_empty() and game.queued_cast.is_empty():
 		return
 	var index: int = game.selected

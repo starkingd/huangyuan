@@ -98,7 +98,8 @@ func tick(g,dt:float) -> void:
 			if not g.touch_controls and not g.inventory_open and g.world_pointer_at(g.get_global_mouse_position()):
 				target=g.mouse_world()
 			dragon.goal=target
-		dragon.advance(dt,origin,g.enemies if who==me else [],func(e,amount,id):return g.damage_enemy(e,amount,true,id),g.MOVE_SPEED)
+		var move_speed:float=g.movement_speed() if who==me else dragon.remote_move_speed
+		dragon.advance(dt,origin,g.enemies if who==me else [],func(e,amount,id):return g.damage_enemy(e,amount,true,id),move_speed)
 		if dragon.count==0 or dragon.age>=Dragon.LIFE-0.00001:dragons.erase(who)
 
 func draw(art) -> void:

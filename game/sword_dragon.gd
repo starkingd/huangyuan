@@ -7,7 +7,7 @@ const REACH := 196.0
 const DAMAGE := 7.0
 const LINKS := 5
 const COUNT := 1 + (LINKS-1)*2
-const HEAVY_COUNT:=81
+const SPEED_RATIO := 1.2
 var age := 0.0
 var goal := Vector2.ZERO
 var heading := Vector2.RIGHT
@@ -16,6 +16,7 @@ var blades := PackedVector2Array()
 var ids:=PackedInt32Array()
 var pending:={}
 var power := 1.0
+var remote_move_speed := 0.0
 var count := COUNT
 var arriving := {}
 
@@ -40,9 +41,6 @@ static func formation(chain:PackedVector2Array,total:int) -> PackedVector2Array:
 		if points.size()<total:points.append(chain[i]-side*width)
 	return points
 
-static func speed_ratio(n:int) -> float:
-	return lerpf(2.0,0.8,clampf(float(n-1)/(HEAVY_COUNT-1),0,1))
-
 func shatter(lost:Array) -> void:
 	for i in range(count-1,-1,-1):
 		if ids[i] not in lost:continue
@@ -53,7 +51,7 @@ func shatter(lost:Array) -> void:
 	count=ids.size()
 	spine.resize(1+ceili((count-1)/2.0) if count else 0)
 
-func advance(dt:float,owner:Vector2,foes:Array,hit:Callable,base_speed:float) -> void:
+func advance(dt:float,owner:Vector2,foes:Array,hit:Callable,move_speed:float) -> void:
 	dt=minf(dt,maxf(0,LIFE-age))
 	if dt<=0 or count==0:return
 	age+=dt
@@ -62,7 +60,7 @@ func advance(dt:float,owner:Vector2,foes:Array,hit:Callable,base_speed:float) ->
 	var direction:=spine[0].direction_to(wish)
 	if direction!=Vector2.ZERO:
 		heading=heading.rotated(clampf(heading.angle_to(direction),-7.8*dt,7.8*dt))
-	spine[0]+=heading*base_speed*speed_ratio(count)*dt
+	spine[0]+=heading*move_speed*SPEED_RATIO*dt
 	for i in range(1,spine.size()):
 		var back:=spine[i-1].direction_to(spine[i])
 		if back==Vector2.ZERO:back=-heading

@@ -1,8 +1,22 @@
 extends Node
 
+# The test window runs offscreen: substitute only the cursor, not the draw path.
+class TestWeapon extends "res://basic_attack.gd":
+	var cursor:=Vector2.ZERO
+	var frames:=0
+	func draw_aim(art,_pointer:Vector2)->void:
+		frames+=1
+		super.draw_aim(art,cursor)
+
 func _ready() -> void:
 	var g=preload("res://game.gd").new()
+	var weapon:=TestWeapon.new()
+	g.basic=weapon
 	g.profile_path="user://overhead-test-%d.cfg"%OS.get_process_id()
+	var local := ConfigFile.new()
+	local.set_value("controls","fullscreen",false)
+	local.set_value("controls","lock_mouse",false)
+	local.save(g.profile_path+".audio")
 	add_child(g)
 	g.mix_panel.enabled=false
 	g.mix_panel.saved_controls[1]=false
@@ -20,6 +34,9 @@ func _ready() -> void:
 		g.start_round(kit,{}, {})
 		await get_tree().process_frame
 		await get_tree().process_frame
+		if DisplayServer.get_name()!="headless":
+			assert(g.art.stage.paper!=null and g.art.stage.cache.has("foldgate") and g.art.stage.cache.has("visage") and g.art.stage.cache.has("longhair"))
+			for i in 56:await get_tree().process_frame
 		assert(g.art.get_parent()==g and g.art.visible and g.view_turn==0)
 		var start:Vector2=g.player
 		var point:Vector2=g.screen_point(start)+Vector2(24,6)
@@ -48,6 +65,7 @@ func _ready() -> void:
 		g.chosen_map=0
 		for kind in 4:
 			g.start_round(kit,{}, {})
+			g.art.round_started-=2.
 			g.enemies.resize(1)
 			var foe:Dictionary=g.enemies[0]
 			foe.p=g.player+Vector2(28 if kind in [0,3] else 96,12)
@@ -57,8 +75,26 @@ func _ready() -> void:
 			g.notice_time=0.
 			var tree:Dictionary=g.forest.plant(g,1,g.player+Vector2(-50,32),"")
 			g.forest.wake(g,tree,"")
-			g.forest.command(g,g.screen_point(foe.p),true)
-			g.basic.attack(g,g.screen_point(foe.p))
+			var pointer:Vector2=g.screen_point(foe.p)
+			weapon.cursor=pointer
+			weapon.frames=0
+			g.handle_key(KEY_A)
+			assert(g.basic.aiming and g.basic.remaining==0.)
+			for j in 5:await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			assert(weapon.frames>0 and weapon.available(g) and g.world_pointer_at(pointer),"Weapon targeting was not rendered")
+			get_viewport().get_texture().get_image().save_png("res://build/attack-aim-%d.png"%kind)
+			g.forest.command(g,pointer,true)
+			var click:=InputEventMouseButton.new()
+			click.position=g.get_canvas_transform()*pointer
+			click.button_index=MOUSE_BUTTON_LEFT
+			click.pressed=true
+			g._input(click)
+			click.pressed=false
+			g._input(click)
+			var release:=InputEventKey.new()
+			release.physical_keycode=KEY_A
+			g._input(release)
 			assert(g.basic.remaining>0)
 			for j in 7:await get_tree().process_frame
 			await RenderingServer.frame_post_draw

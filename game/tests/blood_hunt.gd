@@ -161,6 +161,8 @@ func run() -> void:
 	g.stick_axis=(g.project(Vector2.RIGHT)-g.project(Vector2.ZERO)).normalized()*.5
 	g.advance_movement(.1)
 	check(absf(g.player.x-P.x-base*.5*.1*3)<.03,"Half-tilt phone stick gets exactly half chase speed")
+	check(is_equal_approx(g.movement_speed(),base*3),"The active chase changes movement speed, independent of stick tilt")
+	check(is_equal_approx(g.movement_speed(false,1.),base),"Planning the next step never reuses the previous pursuit bonus")
 	g.stick_finger=-1
 	g.player=P
 	var saved:float=g.hunt.reserve(e)

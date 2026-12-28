@@ -6,9 +6,15 @@ const COLORS:=[Color("#ffdd8d"),Color("#99edba"),Color("#8adfff"),Color("#ffb375
 const DELAY:=[.48,.66,.87,.92]
 const CUES:=["cut","string","wisp","bash"]
 const FLIGHT:=[0.,.68,.49,0.]
+const MELEE_DOT:=.35
 const HINTS:=["扇形斩击 · 近身群攻","直线飞箭 · 远程单体","追踪灵弹 · 可穿透一个目标","盾击 · 正面减伤 65%，持续 0.5 秒"]
 var kind:=Kind.SWORD
 var remaining:=0.0
+# Tapping A primes one click. Holding A also permits subsequent clicks until key-up.
+var primed:=false
+var key_down:=false
+var aiming:bool:
+	get:return primed or key_down
 var held:=false
 var thumb:=false
 var direction:=Vector2.RIGHT
@@ -23,6 +29,8 @@ var contact:=0.
 var swing_origin:=Vector2.ZERO
 
 func reset()->void:
+	primed=false
+	key_down=false
 	thumb=false
 	repeating=false
 	held=false
@@ -41,12 +49,39 @@ func stop_chase(g)->void:
 	chase_goal=Vector2.INF
 
 func cancel(g)->void:
+	primed=false
+	key_down=false
 	thumb=false
+	clear_order(g)
+
+func clear_order(g)->void:
 	stop_chase(g)
 	repeating=false
 	held=false
 	focus={}
 	pending=Vector2.INF
+
+func arm(g)->void:
+	if g.touch_controls or not g.pickup_drag.is_empty() or not available(g):return
+	cancel(g)
+	g.steering=false
+	g.hot_swap=-1
+	g.cast_feedback.clear()
+	primed=true
+	key_down=true
+
+func confirm(g,pointer:Vector2)->void:
+	if not aiming or g.touch_controls:return
+	primed=false
+	if not available(g) or not g.world_pointer_at(pointer):
+		cancel(g)
+		return
+	held=true
+	attack(g,pointer)
+
+func release_button(g)->void:
+	held=false
+	if repeating:clear_order(g)
 
 func guarding()->bool:
 	return kind==Kind.SHIELD and remaining>DELAY[kind]-.5
@@ -65,10 +100,7 @@ func tick(g,dt:float)->void:
 	if thumb:
 		fire_thumb(g)
 		return
-	if held and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):held=false
-	if repeating and not held:
-		cancel(g)
-		return
+	if held and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):release_button(g)
 	if pending.is_finite():
 		chase_time-=dt
 		repath-=dt
@@ -166,7 +198,7 @@ func fire(g,p:Vector2)->void:
 		if foe.hp<=0:continue
 		var delta:Vector2=foe.p-g.player
 		if delta.length()>radius+g.FoeContact.body(foe):continue
-		if not delta.is_zero_approx() and delta.normalized().dot(direction)<.35:continue
+		if not delta.is_zero_approx() and delta.normalized().dot(direction)<MELEE_DOT:continue
 		if g.preview_ray(g.player,delta.normalized(),delta.length(),0).distance_squared_to(foe.p)>1.:continue
 		g.damage_enemy(foe,(9. if guarding() else 15.)*g.attack_power())
 		g.burst(foe.p,tint,5,46.)
@@ -174,6 +206,31 @@ func fire(g,p:Vector2)->void:
 		contact=.10
 		foe.recoil=direction
 		foe.recoil_end=g.clock+.14
+
+func draw_aim(art,pointer:Vector2)->void:
+	var g=art.game
+	if held or not available(g) or not g.world_pointer_at(pointer):return
+	var tint:Color=COLORS[kind]
+	var radius:=reach(g)
+	var foe:Dictionary=g.hud.foe_at(pointer)
+	var target:Vector2=g.unproject(pointer+g.camera.round()) if foe.is_empty() else foe.p
+	var dir:Vector2=g.player.direction_to(target)
+	if dir.is_zero_approx():dir=Vector2(g.facing,0)
+	art.aim_ring(g.player,radius,Color(tint,.58))
+	if kind in [Kind.SWORD,Kind.SHIELD]:
+		var arc:=PackedVector2Array([art.at(g.player)])
+		var half_angle:=acos(MELEE_DOT)
+		for i in 25:
+			var ray:=dir.rotated(lerpf(-half_angle,half_angle,i/24.))
+			arc.append(g.project(g.player+ray*radius)-g.camera.round())
+		art.draw_colored_polygon(arc,Color(tint,.19))
+		arc.append(arc[0])
+		art.draw_polyline(arc,tint,1.15,true)
+	else:
+		var end:Vector2=g.preview_ray(g.player,dir,radius,2 if kind==Kind.STAFF else 1)
+		art.aim_arrow(g.player,end,tint,kind==Kind.STAFF)
+	if not foe.is_empty():
+		art.aim_ring(foe.p,g.FoeContact.body(foe)+2.,tint)
 
 func draw(art)->void:
 	if not focus.is_empty():

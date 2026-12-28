@@ -62,7 +62,7 @@ func run() -> void:
 		print("Showcase refill: ","passed" if errors==0 else "failed")
 		quit(int(errors>0))
 		return
-	var entry := str(ProjectSettings.get_setting("application/run/main_scene"))
+	var entry := str(ProjectSettings.get_setting_with_override("application/run/main_scene"))
 	change_scene_to_file(entry)
 	await settled_scene()
 	var home = current_scene

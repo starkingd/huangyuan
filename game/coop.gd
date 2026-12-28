@@ -394,7 +394,9 @@ func _process(dt:float) -> void:
 						m.wings=game.wing.get("mode","")=="upkeep"
 					elif game.mountain.rank==9 and game.guise.is_empty():
 						m.brace=[roundi(rad_to_deg(game.mountain.axis.angle())),mini(4,floori((game.mountain.held+0.000001)*4/game.mountain.RULES[9].wait))]
-					if game.swords.dragons.has(account):m.aim=[game.swords.target.x,game.swords.target.y]
+					if game.swords.dragons.has(account):
+						m.aim=[game.swords.target.x,game.swords.target.y]
+						m.moveSpeed=game.movement_speed()
 					if fold_wait<=0 and game.voyage.get("phase","")!="landing":
 						send(m)
 						if m.has("water"):water_ack_pending=false
@@ -527,8 +529,10 @@ func receive(m:Dictionary) -> void:
 					ally_pose[p[0]]=[face,travel.length_squared()>0.25,clampf(float(p[4]),0,10) if p.size()>4 else 0.0,p.size()>5 and p[5]==true]
 					if p.size()>6:ally_pose[p[0]].append(p[6])
 					teammates[p[0]]=foot
-					if p.size()>3 and p[3] is Array and game.swords.dragons.has(p[0]):
-						game.swords.dragons[p[0]].goal=Vector2(p[3][0],p[3][1])
+					if p.size()>3 and p[3] is Array and p[3].size()>=2 and game.swords.dragons.has(p[0]):
+						var ally_dragon=game.swords.dragons[p[0]]
+						ally_dragon.goal=Vector2(p[3][0],p[3][1])
+						if p[3].size()>2:ally_dragon.remote_move_speed=float(p[3][2])
 			ally_passages.clear()
 			for row in m.get("passages",[]):
 				if teammates.has(row[0]):ally_passages.append({"origin":teammates[row[0]],"point":Vector2(row[1],row[2]),"hold":row[3],"elapsed":maxf(0,row[3]-row[4]),"observed":game.clock})
@@ -557,7 +561,11 @@ func receive(m:Dictionary) -> void:
 			dragon.shatter(m.lost.map(func(id):return int(id)))
 			if dragon.count==0:game.swords.dragons.erase(m.owner)
 		"recall":
-			if active:game.swords.recall(m.owner,Vector2(m.from[0],m.from[1]),Vector2(m.p[0],m.p[1]),m.power,m.points,int(m.get("fresh",9)),m.get("ids",[]))
+			if active:
+				game.swords.recall(m.owner,Vector2(m.from[0],m.from[1]),Vector2(m.p[0],m.p[1]),m.power,m.points,int(m.get("fresh",9)),m.get("ids",[]))
+				if m.owner!=account:
+					# Older rooms only send the aim point, never use the spectator's own buffs.
+					game.swords.dragons[m.owner].remote_move_speed=float(m.get("moveSpeed",game.MOVE_SPEED))
 		"hurt":
 			if active and foes.has(int(m.id)):
 				var ticket:=int(m.get("ticket",-1))

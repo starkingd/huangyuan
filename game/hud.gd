@@ -57,7 +57,11 @@ func center(value: String, x: float, y: float, size := 9, color := WHITE) -> voi
 	var w := type.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	label(value, roundf(x - w / 2.0), y, size, color)
 
-func bounded_label(value: String, x: float, y: float, width: float, size := 9, color := WHITE) -> void:
+func field_label(value: String, x: float, y: float, size := 9, color := WHITE) -> void:
+	draw_string_outline(type,Vector2(x,y),value,HORIZONTAL_ALIGNMENT_LEFT,-1,size,3,INK)
+	label(value,x,y,size,color)
+
+func bounded_label(value: String, x: float, y: float, width: float, size := 9, color := WHITE, over_field := false) -> void:
 	if type.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>width:
 		var low := 0
 		var high := value.length()
@@ -68,7 +72,8 @@ func bounded_label(value: String, x: float, y: float, width: float, size := 9, c
 			else:
 				high = mid-1
 		value = value.left(low)+"…"
-	label(value,x,y,size,color)
+	if over_field:field_label(value,x,y,size,color)
+	else:label(value,x,y,size,color)
 
 func settings_button(rect: Rect2) -> void:
 	var middle := rect.get_center().round()
@@ -80,19 +85,103 @@ func settings_button(rect: Rect2) -> void:
 	draw_arc(p,3.5,0,TAU,12,MINT,2)
 	center("设置",middle.x+6,middle.y+4,9)
 
+# Opt in only from the battle HUD and its settings. Other screens inherit panel().
+const _MATTE := Color("#0b1e1bf2")
+const _CONTROL := Color("#203933")
+const _SELECTED := Color("#18473b")
+const _TRACK := Color("#354d45")
+const _LIFE_Y := 31
+const _MANA_Y := 44
+var _surfaces := {}
+var _to_display := Transform2D.IDENTITY
+var _from_display := Transform2D.IDENTITY
+
+func _prepare_hud_text() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_to_display = get_viewport_transform()*global_transform
+	_from_display = _to_display.affine_inverse()
+
+func _hud_label(value: String, x: float, y: float, size := 9, color := WHITE) -> void:
+	# Snap only the baseline origin, not the font or advances, at fractional zoom.
+	var origin := _from_display*(_to_display*Vector2(x,y)).round()
+	draw_string(type,origin,value,HORIZONTAL_ALIGNMENT_LEFT,-1,size,color)
+
+func _hud_center(value: String, x: float, y: float, size := 9, color := WHITE) -> void:
+	var width := type.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
+	_hud_label(value,x-width*0.5,y,size,color)
+
+func _matte(rect: Rect2, tint := _MATTE, radius := 3) -> void:
+	if not _surfaces.has(tint):
+		_surfaces[tint] = {}
+	if not _surfaces[tint].has(radius):
+		var style := StyleBoxFlat.new()
+		style.bg_color = tint
+		style.set_corner_radius_all(radius)
+		style.corner_detail = 8
+		style.anti_aliasing = true
+		style.anti_aliasing_size = 0.5
+		_surfaces[tint][radius] = style
+	draw_style_box(_surfaces[tint][radius],rect)
+
+func _right_text(value: String, end_x: float, baseline: float, size: int, color: Color) -> void:
+	var width := type.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
+	_hud_label(value,end_x-width,baseline,size,color)
+
+func _hud_action(rect: Rect2, caption: String, ink := WHITE, primary := false) -> void:
+	var hover: bool = not game.touch_controls and rect.has_point(get_global_mouse_position())
+	var fill := MINT if primary else _CONTROL
+	_matte(rect,fill.lightened(0.08) if hover else fill)
+	_hud_center(caption,rect.get_center().x,rect.get_center().y+3.5,9,INK if primary else ink)
+
+func _track(rect: Rect2, ratio: float, tint: Color) -> void:
+	_matte(rect,_TRACK,2)
+	if ratio>0:
+		_matte(Rect2(rect.position,Vector2(rect.size.x*minf(1,ratio),rect.size.y)),tint,2)
+
+# Keep Godot's one-unit antialias fringe narrower than the small HUD strokes.
+const _VECTOR_SCALE := 3.0
+func _stroke(points: PackedVector2Array, color: Color, width := 1.0) -> void:
+	draw_set_transform(Vector2.ZERO,0,Vector2.ONE/_VECTOR_SCALE)
+	draw_polyline(Transform2D.IDENTITY.scaled(Vector2.ONE*_VECTOR_SCALE)*points,color,width*_VECTOR_SCALE,true)
+	draw_set_transform(Vector2.ZERO)
+
+func _disc(at: Vector2, radius: float, color: Color) -> void:
+	draw_set_transform(at,0,Vector2.ONE/_VECTOR_SCALE)
+	draw_circle(Vector2.ZERO,radius*_VECTOR_SCALE,color,true,-1,true)
+	draw_set_transform(Vector2.ZERO)
+
+func _ring(at: Vector2, radius: float, color: Color, width := 1.0, progress := 1.0) -> void:
+	if progress<=0:
+		return
+	draw_set_transform(at,0,Vector2.ONE/_VECTOR_SCALE)
+	draw_arc(Vector2.ZERO,radius*_VECTOR_SCALE,-PI/2,TAU*minf(progress,1)-PI/2,64,color,width*_VECTOR_SCALE,true)
+	draw_set_transform(Vector2.ZERO)
+
+func _raid_menu() -> void:
+	var hover: bool = not game.touch_controls and RAID_SETTINGS.has_point(get_global_mouse_position())
+	_matte(RAID_SETTINGS,_SELECTED if hover else _MATTE)
+	var p := RAID_SETTINGS.get_center()-Vector2(12,0)
+	if game.touch_controls:
+		for x in [-1.8,1.8]:
+			_stroke([p+Vector2(x,-3.5),p+Vector2(x,3.5)],WHITE,1.6)
+	else:
+		for i in 3:
+			var at := p+Vector2(0,(i-1)*3.4)
+			_stroke([at-Vector2(5,0),at+Vector2(5,0)],MINT,0.8)
+			_disc(at+Vector2(1.8 if i==1 else -1.8,0),1.25,MINT)
+	_hud_center("暂停" if game.touch_controls else "设置",367,21,9,WHITE)
+
 func _draw() -> void:
 	if game == null or game.slots.is_empty():
 		return
+	_prepare_hud_text()
 	if game.hurt > 0.4:
 		var flashed := (Color("#ffabb6") if game.blood_flared else GOLD) if game.shield_flash>0 and game.flinch<=0 else EMBER
 		draw_rect(Rect2(1, 1, 478, 268), Color(flashed,game.hurt*0.31), false, 4)
 	draw_status()
 	draw_map()
 	if game.state=="play" and not game.inventory_open:
-		if game.touch_controls:
-			end_button(RAID_SETTINGS,"暂停",SOFT)
-		else:
-			settings_button(RAID_SETTINGS)
+		_raid_menu()
 	draw_belt()
 	draw_prompt()
 	if game.state == "play" and not game.inventory_open:
@@ -111,7 +200,7 @@ func _draw() -> void:
 			var item := belt_item_at(mouse)
 			if not item.is_empty():
 				draw_skill_detail(item, mouse)
-	if game.state != "play":
+	if game.state != "play" and not game.mix_panel.visible:
 		draw_end()
 
 func foe_at(mouse: Vector2) -> Dictionary:
@@ -163,8 +252,8 @@ func draw_mote_hint(mote: Dictionary) -> void:
 	var p: Vector2 = game.screen_point(mote.p)-Vector2(0,game.art.mote_lift(mote))
 	var x := clampf(roundf(p.x-width/2),4,476-width)
 	var y := clampf(p.y-22,4,209)
-	panel(x,y,width,15,ink)
-	center(value,x+width/2,y+11,8,WHITE)
+	_matte(Rect2(x,y,width,15))
+	_hud_center(value,x+width/2,y+11,8,ink)
 
 func foe_windup(foe: Dictionary) -> Dictionary:
 	var left := 0.0
@@ -287,69 +376,64 @@ func draw_target(foe: Dictionary) -> void:
 		var step := maxi(0,1+floori(game.SIPHON_BREAK-game.player.distance_to(foe.p)))
 		note = "向外再移 %d · 岩墙可断线"%step
 	var bounds := target_bounds(foe,wind)
-	panel(bounds.position.x,bounds.position.y,bounds.size.x,bounds.size.y,EMBER if warning else LINE)
-	label(title,172,48,10,GOLD if boss else WHITE)
-	label(action,234,48,8,EMBER if warning else SOFT)
-	box(172,55,93,3,LINE)
-	box(172,55,93*clampf(foe.hp/maximum,0,1),3,EMBER)
+	_matte(bounds)
+	_hud_label(title,172,48,10,GOLD if boss else WHITE)
+	_hud_label(action,234,48,8,EMBER if warning else SOFT)
+	_track(Rect2(172,55,93,3),foe.hp/maximum,EMBER)
 	if boss:
 		box(218,54,1,5,GOLD)
-	label("%d/%d" % [ceili(foe.hp),ceili(maximum)],269,60,8,SOFT)
+	_hud_label("%d/%d" % [ceili(foe.hp),ceili(maximum)],269,60,8,SOFT)
 	if not wind.is_empty():
-		box(172,68,93,2,LINE)
-		box(172,68,roundf(93*wind.progress),2,GOLD if warning else MINT)
-		label("暂停" if is_inf(wind.seconds) else ("<0.1s" if wind.seconds<0.1 else "约%.1fs"%wind.seconds),269,73,8,GOLD if warning else MINT)
+		_track(Rect2(172,68,93,2),wind.progress,GOLD if warning else MINT)
+		_hud_label("暂停" if is_inf(wind.seconds) else ("<0.1s" if wind.seconds<0.1 else "约%.1fs"%wind.seconds),269,73,8,GOLD if warning else MINT)
 	if note!="":
-		label(note,172,73+extra,8,note_color)
+		_hud_label(note,172,73+extra,8,note_color)
 
 func draw_status() -> void:
-	panel(8, 8, 115, 46)
-	if game.touch_controls or game.coop.active:
-		label("荒原",15,23,13,WHITE)
+	_matte(Rect2(8,8,115,46))
+	var map_name: String = game.Maps.NAMES[game.active_map]
+	var show_map: bool = game.touch_controls or game.coop.active
+	if show_map:
+		_hud_label(map_name,14,21,10,WHITE)
 	else:
-		var skill=game.basic
-		var ink:Color=skill.COLORS[skill.kind]
-		label(skill.NAMES[skill.kind],15,22,11,ink)
-		box(43,17,29,3,LINE)
-		box(43,17,29*(1.-skill.remaining/skill.DELAY[skill.kind]),3,ink)
+		var skill = game.basic
+		_hud_label(skill.NAMES[skill.kind],14,21,10,WHITE)
+		_track(Rect2(39,16,29,2.5),1.0-skill.remaining/skill.DELAY[skill.kind],MINT)
 	if game.mountain.rank>0:
 		var rock=game.mountain
-		label(rock.status(game),82,20,8,GOLD)
+		_right_text(rock.status(game),117,20,8,GOLD)
 		var wait:float=rock.RULES[rock.rank].get("wait",0.0)
 		if wait>0:
-			box(82,23,32,2,LINE)
-			box(82,23,roundf(32*minf(1,rock.held/wait)),2,GOLD)
+			_track(Rect2(85,22,32,1.5),rock.held/wait,GOLD)
 	else:
-		box(80, 15, 5, 5, MINT)
-		label("遗迹", 89, 21, 8, SOFT)
-	meters("生命", game.health, 33, EMBER, game.max_health())
+		_right_text(game.Maps.DIFFICULTIES[game.raid_difficulty].name if show_map else map_name,117,21,8,SOFT)
+	meters("生命",game.health,_LIFE_Y,EMBER,game.max_health())
 	if game.afterlight.amount>0:
-		var left:=roundi(76*game.health/game.max_health())
-		var right:=mini(76,roundi(76*(game.health+game.afterlight.amount)/game.max_health()))
-		if right>left:box(38+left,30,right-left,2,Color("#ffdf91") if game.afterlight.flowing else Color("#a88657"))
-	meters("法力", game.energy, 46, MINT, game.max_energy())
+		_meter_segment(_LIFE_Y,game.health,game.health+game.afterlight.amount,game.max_health(),GOLD if game.afterlight.flowing else Color("#a88657"))
+	meters("法力",game.energy,_MANA_Y,MINT,game.max_energy())
 	if game.in_briars():
-		label("棘阵减速",131,24,9,EMBER)
+		_matte(Rect2(127,8,46,18))
+		_hud_center("棘阵减速",150,20,9,EMBER)
 	var stone: Dictionary = game.covering_stone()
 	if not stone.is_empty() or game.blood_shield > 0:
-		panel(8, 55, 115, 15)
-		label("石盾 "+shield_amount(stone.get("stone_hp",0)), 15, 66, 8, GOLD)
-		label("血盾 "+shield_amount(game.blood_shield), 69, 66, 8, EMBER)
+		_matte(Rect2(8,55,115,15))
+		_hud_label("石盾 "+shield_amount(stone.get("stone_hp",0)), 15, 66, 8, GOLD)
+		_hud_label("血盾 "+shield_amount(game.blood_shield), 69, 66, 8, EMBER)
 	if game.state=="play" and not game.inventory_open:
 		var y := 82 if not stone.is_empty() or game.blood_shield>0 else 65
 		for line in game.forest.shade_readout(game):
-			panel(8,y-10,115,14)
-			label(line,13,y+1,8,MINT);y+=15
+			_matte(Rect2(8,y-10,115,14))
+			_hud_label(line,13,y+1,8,MINT);y+=15
 		if game.sap.rank==9:
-			panel(8,y-10,115,15)
+			_matte(Rect2(8,y-10,115,15))
 			var note:="已接根" if game.sap.linked else "靠近活木"
 			if game.fly_left>0:note="落地取球"
-			elif game.sap.linked and game.sap.stock>0:note="留待缺蓝" if game.max_energy()-game.energy<5 else "正在取球"
-			label("林下 %d 球 · %s"%[game.sap.stock,note],13,y+1,8,MINT)
+			elif game.sap.linked and game.sap.stock>0:note="法力充足" if game.max_energy()-game.energy<5 else "正在取球"
+			_hud_label("林下 %d 球 · %s"%[game.sap.stock,note],13,y+1,8,MINT)
 			y+=17
 		if game.afterlight.amount>0:
-			panel(8,y-10,115,15)
-			label("余光 %d · %s"%[ceili(snappedf(game.afterlight.amount,0.001)),game.afterlight.cue()],13,y+1,8,GOLD)
+			_matte(Rect2(8,y-10,115,15))
+			_hud_label("余光 %d · %s"%[ceili(snappedf(game.afterlight.amount,0.001)),game.afterlight.cue()],13,y+1,8,GOLD)
 			y+=17
 		for line in game.shard_notices:
 			var remaining: float = line.until-game.clock
@@ -364,23 +448,36 @@ func draw_status() -> void:
 			y += 11
 	var seconds := maxi(0, ceili(game.remaining))
 	var time := "%02d:%02d" % [floori(seconds / 60.0), seconds % 60]
-	panel(210, 8, 60, 24, GOLD if seconds < 30 else LINE)
-	center(time, 240, 25, 14, GOLD if seconds < 30 else WHITE)
+	_matte(Rect2(210,8,60,24))
+	var time_ink := EMBER if seconds<30 else WHITE
+	var dial := Vector2(220,20)
+	_ring(dial,4.6,EMBER if seconds<30 else SOFT,0.85)
+	_stroke([dial+Vector2(0,-2.7),dial,dial+Vector2(2,1.3)],time_ink,0.85)
+	_hud_center(time,246,25,13,time_ink)
 	if game.extraction>0 and game.extract_gate>=0:
-		panel(191, 38, 98, 24, MINT)
-		center("%s  %.1f 秒" % [game.GATE_NAMES[game.extract_gate],ceilf(game.extraction*10)/10],240,50,9,MINT)
-		box(198,55,84,2,LINE)
-		box(198,55,84*(1-game.extraction/game.EXTRACT_TIME),2,MINT)
+		_matte(Rect2(191,38,98,24))
+		_hud_center("%s撤离  %.1f 秒" % [game.GATE_NAMES[game.extract_gate],ceilf(game.extraction*10)/10],240,50,9,MINT)
+		_track(Rect2(198,55,84,2.5),1.0-game.extraction/game.EXTRACT_TIME,MINT)
 
 func shield_amount(value: float) -> String:
 	var text := String.num(value,1).trim_suffix(".0")
 	return "<0.1" if text=="0" and value>0 else text
 
+func _meter_rect(y: int) -> Rect2:
+	return Rect2(36,y-2,58,4)
+
+# Recovery and cost previews share the exact scale of the resource they modify.
+func _meter_segment(y: int, start: float, finish: float, maximum: float, tint: Color, below := false) -> void:
+	var rect := _meter_rect(y)
+	var left := clampf(start/maximum,0,1)*rect.size.x
+	var right := clampf(finish/maximum,0,1)*rect.size.x
+	if right>left:
+		_matte(Rect2(rect.position.x+left,y+2.5 if below else y-2,right-left,1.6 if below else 4),tint,1)
+
 func meters(title: String, value: float, y: int, color: Color, maximum := 100.0) -> void:
-	label(title, 15, y + 3, 8, SOFT)
-	box(38, y - 3, 77, 6, INK.lightened(0.08))
-	box(38, y - 3, roundf(76 * value / maximum), 3, color)
-	label(str(ceili(value)), 96, y + 6, 7, WHITE)
+	_hud_label(title,14,y+3,8,SOFT)
+	_track(_meter_rect(y),value/maximum,color)
+	_right_text(str(ceili(value)),117,y+3,9,WHITE)
 
 const MAP_AREA := Rect2(394,15,72,57)
 
@@ -406,51 +503,58 @@ func site_at(mouse: Vector2) -> Dictionary:
 				nearest = site
 	return nearest
 
+func _lord_marker(p: Vector2) -> void:
+	var top := p-Vector2(0,2.7)
+	var left := p+Vector2(-2.5,2)
+	var right := p+Vector2(2.5,2)
+	draw_colored_polygon(PackedVector2Array([top,left,right]),EMBER)
+	_stroke([top,left,right,top],EMBER,0.45)
+
 func draw_map() -> void:
-	panel(388, 8, 84, 77)
-	box(394, 15, 72, 57, Color("#213832"))
+	_matte(Rect2(388,8,84,77))
+	_matte(MAP_AREA,Color("#213832"),2)
 	for route in game.PATHS:
-		for i in range(route.size() - 1):
-			draw_line(map_point(route[i]),map_point(route[i+1]),Color("#686451"),1)
+		var path := PackedVector2Array()
+		for point in route:
+			path.append(map_point(point))
+		if path.size()>1:
+			_stroke(path,Color("#78816b"),0.7)
 	var mouse := get_global_mouse_position()
 	var interactive: bool = game.state=="play" and not game.inventory_open and game.pickup_drag.is_empty() and game.armed_item.is_empty() and game.extraction<=0
 	var hovered := gate_at(mouse) if interactive else -1
 	var hovered_site := site_at(mouse) if interactive and hovered<0 else {}
 	for i in game.GATES.size():
 		var p := map_point(game.GATES[i])
-		draw_rect(Rect2(p - Vector2(2, 2), Vector2(5, 5)), MINT, false)
+		_ring(p,2.35,MINT,0.85)
 		if i==game.pinned_gate or i==hovered:
-			draw_arc(p,4.5,-PI/2,TAU-PI/2,5,GOLD if i==hovered else MINT,1)
+			_ring(p,4.5,GOLD if i==hovered else MINT,0.75)
 	for pool in game.POOLS:
 		var p := map_point(pool)
-		box(p.x - 1, p.y - 1, 2, 2, Color("#65ceeb"))
+		_disc(p,1.15,Color("#65ceeb"))
 	for ally in game.coop.teammates.values():
 		var p := map_point(ally)
-		draw_circle(p,3,INK)
+		_disc(p,3,INK)
 		draw_colored_polygon(PackedVector2Array([p+Vector2(0,-3),p+Vector2(3,0),p+Vector2(0,3),p+Vector2(-3,0)]),Color("#72cdff"))
 	for chest in game.chests:
 		var p := map_point(chest.p)
 		var tint: Color = Color("#756952") if chest.open else game.SITE_STYLE[chest.kind].color
 		if chest.kind=="archive":
-			box(p.x-2,p.y-1,2,3,tint)
-			box(p.x+1,p.y-1,2,3,tint)
+			_stroke([p+Vector2(-1.8,-1.4),p+Vector2(-1.8,1.1),p+Vector2(0,1.7),p+Vector2(1.8,1.1),p+Vector2(1.8,-1.4)],tint,0.9)
 		elif chest.kind=="crystal":
 			if not chest.open:
 				tint = game.art.shard_colors.get(chest.tag,tint)
-			box(p.x,p.y-2,1,5,tint)
-			box(p.x-1,p.y-1,3,3,tint)
+			draw_colored_polygon(PackedVector2Array([p+Vector2(0,-2.5),p+Vector2(1.7,0),p+Vector2(0,2.5),p-Vector2(1.7,0)]),tint)
 		else:
-			box(p.x-1,p.y-1,3,3,tint)
+			_disc(p,1.8,tint)
 		if is_same(chest,game.pinned_site) or (is_same(chest,hovered_site) and not chest.open):
-			draw_arc(p,5,0,TAU,4,GOLD,1)
+			_ring(p,4.5,GOLD,0.8)
 	for e in game.enemies:
 		if e.get("boss", false):
-			var p := map_point(e.p)
-			box(p.x - 2, p.y - 2, 5, 5, EMBER)
+			_lord_marker(map_point(e.p))
 	for anchor in game.anchors.values():
 		if anchor.get("fold","")=="home_fold":
 			var door:=map_point(anchor.p)
-			draw_polyline(PackedVector2Array([door+Vector2(-3,2),door+Vector2(-3,-2),door+Vector2(0,-4),door+Vector2(3,-2),door+Vector2(3,2)]),Color("#d5baff"),1)
+			_stroke([door+Vector2(-3,2),door+Vector2(-3,-2),door+Vector2(0,-4),door+Vector2(3,-2),door+Vector2(3,2)],Color("#d5baff"))
 	var hero := map_point(game.player)
 	var chanting:bool=game.tree_chant(game.armed_item)
 	if chanting:
@@ -462,40 +566,40 @@ func draw_map() -> void:
 			prev=point
 		for t in game.forest.eligible(game,extent):
 			var mark:=map_point(t.p)
-			box(mark.x,mark.y,1,2,Color("#c9ff92"))
+			_disc(mark,0.9,Color("#c9ff92"))
 	for w in game.forest.walkers:
 		var mark:=map_point(w.p)
-		box(mark.x,mark.y,2,2,Color("#89d86c"))
+		_disc(mark,1.1,Color("#89d86c"))
 	for source:Vector2 in game.sap.sources:
 		var p:=map_point(source)
-		draw_polyline(PackedVector2Array([p+Vector2(-3,-2),p,p+Vector2(3,-3)]),Color("#a5ebbe"),1)
-		box(p.x,p.y,1,3,Color("#86e8ff"))
+		_stroke([p+Vector2(-3,-2),p,p+Vector2(3,-3)],Color("#a5ebbe"))
+		_stroke([p,p+Vector2(0,3)],Color("#86e8ff"))
 	for v in game.coop.ally_passages:
 		var start:=map_point(v.origin)
 		var shore:=map_point(v.point)
 		var ally_ink:=Color("#72cdff")
 		if start!=shore:draw_dashed_line(start,shore,ally_ink,1,3)
 		draw_arc(shore,4,0,TAU,4,ally_ink,1)
-	box(hero.x - 2, hero.y - 2, 5, 5, INK)
-	box(hero.x - 1, hero.y - 1, 3, 3, WHITE)
+	_disc(hero,2.9,INK)
+	_disc(hero,1.85,WHITE)
 	if chanting:
 		var r:float=game.forest.radius(game.focus_amount())
-		center("唤林 %d · %d 棵"%[roundi(r),game.forest.eligible(game,r).size()],430,81,7,MINT)
+		_hud_center("唤林 %d · %d 棵"%[roundi(r),game.forest.eligible(game,r).size()],430,81,7,MINT)
 		return
 	if not game.voyage.is_empty():
 		var v:Dictionary=game.voyage
 		var shore:=map_point(v.point)
 		if shore!=hero:draw_dashed_line(hero,shore,Color("#c1c0f2"),1,3)
 		draw_arc(shore,5.5,0,TAU,4,Color("#eee6ff"),1)
-		center("渡往 "+v.title,430,81,7,WHITE)
+		_hud_center("渡往 "+v.title,430,81,7,WHITE)
 		return
 	if hovered>=0:
-		center(game.GATE_NAMES[hovered]+(" · 取消标记" if hovered==game.pinned_gate and game.pinned_site.is_empty() else " · 标记"),430,81,7,GOLD)
+		_hud_center(game.GATE_NAMES[hovered]+(" · 取消标记" if hovered==game.pinned_gate and game.pinned_site.is_empty() else " · 标记"),430,81,7,GOLD)
 		return
 	if not hovered_site.is_empty():
 		var style: Dictionary = game.SITE_STYLE[hovered_site.kind]
 		var action := "已搜" if hovered_site.open else ("取消" if is_same(hovered_site,game.pinned_site) else "标记")
-		center(game.site_title(hovered_site)+" · "+action,430,81,7,style.color)
+		_hud_center(game.site_title(hovered_site)+" · "+action,430,81,7,style.color)
 		return
 	if game.pinned_gate>=0 or not game.pinned_site.is_empty():
 		var site: bool = not game.pinned_site.is_empty()
@@ -504,16 +608,19 @@ func draw_map() -> void:
 		var dir: Vector2 = (game.project(target)-game.project(game.player)).normalized()
 		var middle := Vector2(399,78)
 		if game.player.distance_to(target)>=game.LOOT_RADIUS:
-			draw_line(middle-dir*4,middle+dir*4,tint,1)
-			draw_polyline(PackedVector2Array([middle+dir.orthogonal()*2,middle+dir*4,middle-dir.orthogonal()*2]),tint,1)
+			_stroke([middle-dir*4,middle+dir*4],tint)
+			_stroke([middle+dir.orthogonal()*2,middle+dir*4,middle-dir.orthogonal()*2],tint)
 		else:
-			draw_circle(middle,2,tint)
-		label(game.site_title(game.pinned_site) if site else game.GATE_NAMES[game.pinned_gate],406,81,7,tint)
-		label("已到达" if game.player.distance_to(target)<game.LOOT_RADIUS else "距 %d" % ceili(game.player.distance_to(target)),438,81,7,SOFT)
+			_disc(middle,2,tint)
+		_hud_label(game.site_title(game.pinned_site) if site else game.GATE_NAMES[game.pinned_gate],406,81,7,tint)
+		_right_text("已到达" if game.player.distance_to(target)<game.LOOT_RADIUS else "距 %d" % ceili(game.player.distance_to(target)),467,81,7,SOFT)
 		return
-	label("物资点", 395, 81, 7, GOLD)
-	label("领主", 420, 81, 7, EMBER)
-	label("撤离点", 438, 81, 7, MINT)
+	_disc(Vector2(395,78.5),1.7,GOLD)
+	_hud_label("物资",400,81,7,WHITE)
+	_lord_marker(Vector2(420,78.5))
+	_hud_label("领主",425,81,7,WHITE)
+	_ring(Vector2(445,78.5),2.1,MINT,0.8)
+	_hud_label("撤离",450,81,7,WHITE)
 
 func belt_name_size(title: String, width: int) -> int:
 	for size in [9,8]:
@@ -525,7 +632,7 @@ func belt_name(title: String, x: int, baseline: int, width: int, color: Color) -
 	var size := belt_name_size(title,width)
 	var used := type.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
 	if used<=width:
-		label(title,x+roundf((width-used)/2),baseline,size,color)
+		_hud_label(title,x+roundf((width-used)/2),baseline,size,color)
 	else:
 		bounded_label(title,x,baseline,width,size,color)
 
@@ -568,18 +675,17 @@ func basic_center()->Vector2:
 func draw_thumb_basic()->void:
 	var skill=game.basic
 	var p:=basic_center()
-	var ink:Color=skill.COLORS[skill.kind]
-	draw_circle(p,18,INK)
-	draw_circle(p,16,Color(ink,.38 if skill.thumb else .16))
-	draw_arc(p,17,-PI*.5,TAU*(1.-skill.remaining/skill.DELAY[skill.kind])-PI*.5,32,ink,1.6,true)
-	center(skill.NAMES[skill.kind],p.x,p.y+3,9,ink)
+	_disc(p,18,_SELECTED if skill.thumb else _MATTE)
+	_ring(p,17.25,_TRACK,1.25)
+	_ring(p,17.25,MINT,1.25,1.0-skill.remaining/skill.DELAY[skill.kind])
+	_hud_center(skill.NAMES[skill.kind],p.x,p.y+3,9,WHITE)
 
 func thumb_skill(i:int,chosen:Dictionary,forecast:Dictionary,rate:float)->void:
 	var p:=skill_rect(i).get_center()
 	var r:float=THUMB_RADII[i]
 	var item:Dictionary=game.sealed if i==3 else game.slots[i]
 	var c:=SOFT
-	var top:="封" if i==3 else str(i+1)
+	var top:="封存槽" if i==3 else str(i+1)
 	var bottom:="空"
 	var line:=LINE
 	var wait:float=0
@@ -587,9 +693,10 @@ func thumb_skill(i:int,chosen:Dictionary,forecast:Dictionary,rate:float)->void:
 	if not item.is_empty():
 		var s:Dictionary=game.Catalog.describe(item)
 		c=s.color
-		top=s.tag.left(1)
+		var cost: int = game.cast_cost(s)
+		top="%s %d"%[s.tag.left(1),cost]
 		bottom=s.name
-		line=MINT if i==3 else Color(c,.72)
+		line=Color(c,.72)
 		var again:=""
 		if game.wing_recast(i,item):again="俯冲" if game.wing.mode=="stoop" else "落地"
 		elif game.can_return(i,item):again="续步" if game.anchors[i].get("fold","")=="stride_fold" else "再按"
@@ -601,23 +708,54 @@ func thumb_skill(i:int,chosen:Dictionary,forecast:Dictionary,rate:float)->void:
 		elif again!="":top=again
 		elif game.casts[i]>0:
 			wait=float(forecast.eta[i] if not forecast.is_empty() else game.casts[i])/rate
-			top="待放" if game.queued_cast.get("slot",-1)==i else ("让时" if not forecast.is_empty() and forecast.rate[i]==0 else "%.1f"%(ceilf(wait*10)/10))
+			top="待放" if game.queued_cast.get("slot",-1)==i else ("让时" if not forecast.is_empty() and forecast.rate[i]==0 else "%.1fs"%(ceilf(wait*10)/10))
 			progress=clampf(1-game.casts[i]/maxf(.01,s.program.cooldown),0,1)
-		elif game.energy<game.cast_cost(s):top="缺蓝";c=SOFT;line=EMBER
-	draw_circle(p+Vector2(0,2),r,Color(INK,.78))
-	draw_circle(p,r,INK)
-	draw_circle(p,r-2,Color(c,.12 if wait>0 else .24))
-	draw_arc(p,r-1,-PI/2,TAU-PI/2,40,line,1.5,true)
-	if wait>0 and progress>.005:draw_arc(p,r-3,-PI/2,-PI/2+TAU*progress,32,GOLD,2,true)
-	if is_same(chosen,item) and not item.is_empty():draw_arc(p,r+1,PI*.75,PI*1.25,10,GOLD,2,true)
-	center(top,p.x,p.y,11 if i==0 else 9,GOLD if wait>0 else c)
-	belt_name(bottom,int(p.x-r+2),int(p.y+10),int(2*r-4),WHITE if wait<=0 else SOFT)
-	if i==3:
-		draw_rect(Rect2(p+Vector2(8,-r+1),Vector2(10,9)),INK)
-		center("封",p.x+13,p.y-r+8,7,MINT)
+		elif game.energy<cost:
+			top="缺%d"%ceili(cost-game.energy)
+			c=EMBER
+			line=EMBER
+	var current := is_same(chosen,item) and not item.is_empty()
+	_disc(p,r,_SELECTED if current else _MATTE)
+	if wait>0:
+		_ring(p,r-0.9,_TRACK,1.6)
+		_ring(p,r-0.9,GOLD,1.6,progress)
+	else:
+		_ring(p,r-0.9,MINT if current else line,1.6 if current else 1.0)
+	_hud_center(top,p.x,p.y-1,9 if i==0 else 8,GOLD if wait>0 else c)
+	belt_name(bottom,int(p.x-r+3),int(p.y+9),int(2*r-6),WHITE if wait<=0 else SOFT)
+	if i==3 and not item.is_empty():
+		var badge := p+Vector2(11,-12)
+		_disc(badge,5.3,MINT)
+		_hud_center("封",badge.x,badge.y+2.5,7,INK)
 
 func skill_label(i: int) -> String:
 	return (["一","二","三","封"][i] if game.touch_controls else "QWER"[i])
+
+func _skill_value(x: int, text: String, tint: Color) -> void:
+	var size := 7 if type.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,7).x<=22 else 6
+	_right_text(text,x+41,258,size,tint)
+
+func _belt_row(x: int, slots: int, width: int, step: int) -> void:
+	_matte(Rect2(x,234,(slots-1)*step+width,28))
+	for i in range(1,slots):
+		var edge := x+i*step-(step-width)*0.5
+		_stroke([Vector2(edge,239),Vector2(edge,257)],Color(LINE,0.65),0.5)
+
+func _belt_hint(text: String, tint := WHITE, progress := false) -> void:
+	var limit := 276 if game.touch_controls else 330
+	var size := 8
+	var width := type.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
+	if width>limit:
+		size = 7
+		width = type.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
+	var y := 228 if progress else 229
+	_matte(Rect2(8,y-10,minf(width,limit)+10,13),_MATTE,2)
+	if width>limit:
+		draw_set_transform(Vector2(13,y),0,Vector2(limit/width,1))
+		_hud_label(text,0,0,size,tint)
+		draw_set_transform(Vector2.ZERO)
+	else:
+		_hud_label(text,13,y,size,tint)
 
 func draw_belt() -> void:
 	var chosen: Dictionary = game.active_item()
@@ -631,6 +769,7 @@ func draw_belt() -> void:
 	var pulling_coil:bool=not coil.is_empty() and not game.coil_at(chosen,game.thumb_target(game.touch_point) if game.touch_aim_drag else game.mouse_world()).is_empty()
 	var moving_gate:bool=game.aiming_door(game.thumb_target(game.touch_point) if game.touch_aim_drag else game.mouse_world(),gate_cells)
 	var charging:bool=active.type=="sword_dragon" and not game.armed_item.is_empty() and is_same(chosen,game.armed_item)
+	var show_mode: bool = not game.touch_controls and not game.armed_item.is_empty() and game.forest.walkers.is_empty()
 	var muster:Dictionary={}
 	var cloth:Dictionary={}
 	var spring:Dictionary={}
@@ -646,20 +785,20 @@ func draw_belt() -> void:
 		muster=game.swords.summon_plan(game.energy,game.swords.planted.size(),f)
 		draw_muster(muster,f)
 	if empty_r:
-		label("R · 封存槽为空",8,230,8,EMBER)
+		_belt_hint("封存槽为空" if game.touch_controls else "R · 封存槽为空",EMBER)
 	elif rejected:
-		label("%s · %s · %s" % [skill_label(game.selected),active.name,feedback.message],8,230,8,EMBER)
+		_belt_hint("%s · %s · %s" % [skill_label(game.selected),active.name,feedback.message],EMBER)
 	elif not game.bolt.is_empty():
 		var run:Dictionary=game.bolt
 		var worn:Dictionary=game.sealed if run.slot==3 else game.slots[run.slot]
 		var note:="原路折返" if run.back else "第 %d 段 · %s"%[run.leg+1,"借敌" if run.nodes[run.leg].has("hp") else "踏剑"]
-		label("%s · %s"%[game.seal_name(worn),note],8,230,8,GOLD)
+		_belt_hint("%s · %s"%[game.seal_name(worn),note],GOLD)
 	elif active.program.get("bolt",0)==9:
 		var verb:="松手出发" if game.touch_aim_drag else "自动接雷"
-		label("%s · %s · 每段选最远雷点"%[active.name,verb],8,230,8,MINT)
+		_belt_hint("%s · %s · 每段选最远雷点"%[active.name,verb],MINT)
 	elif game.void_ball.slot==game.selected:
 		var s=game.void_ball
-		label("虚空球 · 范围 %d · 每秒耗蓝 %.1f"%[roundi(s.reach()),s.upkeep()],8,230,8,MINT)
+		_belt_hint("虚空球 · 范围 %d · 每秒耗法力 %.1f"%[roundi(s.reach()),s.upkeep()],MINT)
 	elif not game.voyage.is_empty():
 		var v:Dictionary=game.voyage
 		var left:=maxf(0,v.hold-v.elapsed)
@@ -668,13 +807,14 @@ func draw_belt() -> void:
 			left=maxf(0,v.hold+game.Catalog.Program.Passage.rules["5"].grace-v.elapsed)
 			verb="等候落点腾空"
 		var status:="等待房间确认" if v.phase!="hold" else "%s %.1f 秒"%[verb,ceilf(left*10)/10]
-		label("%s · %s    %s"%[game.seal_name(game.sealed if v.slot==3 else game.slots[v.slot]),v.title,status],8,228,8,WHITE)
+		_belt_hint("%s · %s    %s"%[game.seal_name(game.sealed if v.slot==3 else game.slots[v.slot]),v.title,status],WHITE,true)
 		box(8,230,139,2,LINE)
 		box(8,230,roundi(139*clampf(v.elapsed/v.hold,0,1)),2,Color("#b6c1f3"))
 	elif charging:
-		label("万剑归宗 · "+("松手释放" if game.touch_controls else ("左键释放 · 右键取消" if game.normal_cast(game.selected) else "松键释放 · 右键取消")),8,230,8,GOLD)
+		_belt_hint("万剑归宗 · "+("松手释放" if game.touch_controls else belt_cast_hint()+" · 右键取消"),MINT)
+		show_mode = false
 	elif game.feather.available(game.clock)>.01:
-		label("%s · 可多走 %d 距离   余 %.1f 秒"%[game.feather.FORMS[game.feather.rank][0],ceili(game.feather.reserve),game.feather.until-game.clock],8,228,8,MINT)
+		_belt_hint("%s · 可再移动 %d   剩余 %.1f 秒"%[game.feather.FORMS[game.feather.rank][0],ceili(game.feather.reserve),game.feather.until-game.clock],MINT,true)
 		box(8,231,96,2,LINE)
 		box(8,231,ceili(game.feather.reserve),2,MINT)
 	elif not game.wing.is_empty():
@@ -684,172 +824,177 @@ func draw_belt() -> void:
 			note="余法约 %.1f 秒 · %s落地"%[game.energy/game.Catalog.Program.AIR_DRAIN,"松手" if w.has("hold") or w.has("finger") else "再按"+skill_label(w.slot)]
 		elif w.mode=="stoop":note+=" · "+("脚下受阻" if game.collision(game.player,7) else "再按%s俯冲 · 基础伤害 %d"%[skill_label(w.slot),roundi(24+0.8*minf(150,w.distance))])
 		elif w.mode=="ridge":note+=" · "+("本次已续航" if w.renewed else "可借岭续航")
-		label("御风 · "+note,8,230,8,MINT)
+		_belt_hint("御风 · "+note,MINT)
 	elif not coil.is_empty():
-		label("瞄准原雷再按 · 合阵不耗法力",8,230,8,GOLD)
+		_belt_hint("瞄准原雷再按 · 合阵不耗法力",GOLD)
 	elif forge_count>0:
 		var where:Vector2=game.thumb_target(game.touch_point if game.touch_aim_drag else game.aim_origin) if game.touch_controls else game.mouse_world()
 		var draw_plan:Dictionary=game.Catalog.Program.Forge.plan(game,active.program.unforge,game.forge_cells(chosen),where)
-		label("%s · %s"%[active.name,draw_plan.error if draw_plan.error!="" else "此处化 %d 剑 · 再按不耗法力"%draw_plan.cells.size()],8,230,8,GOLD)
+		_belt_hint("%s · %s"%[active.name,draw_plan.error if draw_plan.error!="" else "此处化 %d 剑 · 再按不耗法力"%draw_plan.cells.size()],GOLD)
 	elif not gate_cells.is_empty():
-		label("一线关 · 瞄墙板免费移门，瞄远处空地另立新关",8,230,8,GOLD)
+		_belt_hint("一线关 · 瞄准墙板移门不耗法力，瞄准远处空地另立新关",GOLD)
 	elif active.program.get("earth_rank",0)==9 and not game.Catalog.Program.Earth.own(game,chosen.uid).is_empty():
 		var ward:Dictionary=game.Catalog.Program.Earth.own(game,chosen.uid)
-		label("石力 %s · 剩余 %.1f 秒 · 瞄自己或队友移阵"%[shield_amount(ward.reserve),ward.ttl],8,230,8,GOLD)
+		_belt_hint("石力 %s · 剩余 %.1f 秒 · 瞄自己或队友移阵"%[shield_amount(ward.reserve),ward.ttl],GOLD)
 	elif not game.guise.is_empty():
 		var face:Dictionary=game.guise
 		var seen:String=(" · 无人识破" if face.seen.is_empty() else " · %d 人识破"%face.seen.size()) if face.rank>=8 else ""
-		label("伪装 · %s    剩余 %.1f 秒%s"%[game.guise_name(face),maxf(0,face.until-game.clock),seen],8,230,8,MINT)
+		_belt_hint("伪装 · %s    剩余 %.1f 秒%s"%[game.guise_name(face),maxf(0,face.until-game.clock),seen],MINT)
 	elif active.program.get("stride_rank",-1)==game.wind_stride.rank:
 		var pace:float=game.wind_stride.read(game,game.player,Vector2.ZERO).factor
-		label("%s · 当前步法 %.2f 倍    剩余 %.1f 秒"%[active.name,pace,game.sprint_left],8,230,8,MINT)
+		_belt_hint("%s · 当前步法 %.2f 倍    剩余 %.1f 秒"%[active.name,pace,game.sprint_left],MINT)
 	elif active.type=="sacrifice" and (not game.armed_item.is_empty() or Input.is_key_pressed(KEY_SHIFT)):
 		var target:Vector2=game.thumb_target(game.touch_point) if game.touch_aim_drag else game.mouse_world()
 		var trade:Dictionary=game.blood_offer(active.program,target)
 		var cost:float=trade.pay
 		var offer:="生命 -%s   血盾 +%s"%[shield_amount(cost),shield_amount(trade.shield)] if trade.shield>0 else "生命 -%s   血盾续时"%shield_amount(cost)
 		if trade.heal>0:offer="拆盾 %s   回血 +%s"%[shield_amount(-trade.shield),shield_amount(trade.heal)]
-		label(active.name+" · "+(trade.error if trade.error!="" else offer),8,230,8,GOLD if trade.error=="" else EMBER)
+		_belt_hint(active.name+" · "+(trade.error if trade.error!="" else offer),GOLD if trade.error=="" else EMBER)
 		if trade.error=="" and cost>0:
-			var now := roundi(76*game.health/game.max_health())
-			var after := roundi(76*(game.health-cost)/game.max_health())
-			box(38+after,34,now-after,2,EMBER)
+			_meter_segment(_LIFE_Y,game.health-cost,game.health,game.max_health(),EMBER,true)
 	elif game.tree_chant(game.armed_item):
 		var t:float=game.focus_amount()
-		label("万木行军 · 吟唱 %.1f / 3 秒 · %s唤醒"%[t*3,"点击" if not game.touch_controls and game.normal_cast(game.selected) else "松手"],8,228,8,MINT)
+		_belt_hint("万木行军 · 吟唱 %.1f / 3 秒 · %s唤醒"%[t*3,"点击" if not game.touch_controls and game.normal_cast(game.selected) else "松手"],MINT,true)
 		box(8,231,132,3,LINE);box(8,231,132*t,3,MINT)
 	elif active.program.get("plant_rank",0)==9:
-		label("万木行军 · 随从 %d   按住扩大唤林范围"%game.forest.walkers.filter(func(w):return w.owner==game.coop.account).size(),8,230,8,MINT)
+		_belt_hint("万木行军 · 随从 %d   按住扩大唤林范围"%game.forest.walkers.filter(func(w):return w.owner==game.coop.account).size(),MINT)
 	elif game.focus_fan(game.armed_item):
-		label("束薪成炬 · 收束 %d%%   %s"%[roundi(game.focus_amount()*100),"左键释放" if not game.touch_controls and game.normal_cast(game.selected) else "松手释放"],8,230,8,GOLD)
+		_belt_hint("束薪成炬 · 收束 %d%%   %s"%[roundi(game.focus_amount()*100),"左键释放" if not game.touch_controls and game.normal_cast(game.selected) else "松手释放"],GOLD)
 	elif active.type=="sword_dragon" and game.swords.dragons.has(game.coop.account if game.coop.active else ""):
 		var dragon=game.swords.dragons[game.coop.account if game.coop.active else ""]
-		label("万剑归宗 · 余剑 %d    裸移速 ×%.2f"%[dragon.count,dragon.speed_ratio(dragon.count)],8,230,8,GOLD)
+		_belt_hint("万剑归宗 · 余剑 %d    剑速 %.1f（当前移速 × %.1f）"%[dragon.count,game.movement_speed()*dragon.SPEED_RATIO,dragon.SPEED_RATIO],GOLD)
 	elif chosen.get("id",-1) in [0,3,22] and game.passive_totals.get("fuel_rank",0)>=2:
 		var multi:float=game.fuel_multiplier(chosen.id)
 		var cycle:String="   积薪 %d/2"%(game.fire_count%3) if game.passive_totals.fuel_rank in [5,9] else ""
-		label("%s · 此次火伤 ×%.2f%s"%[active.name,multi,cycle],8,230,8,GOLD if multi>1 else SOFT)
+		_belt_hint("%s · 此次火伤 ×%.2f%s"%[active.name,multi,cycle],GOLD if multi>1 else SOFT)
 	elif not game.armed_item.is_empty():
-		label(active.name+"   滑动瞄准 · 松手施放" if game.touch_controls else "%s · %s   左键释放   右键取消"%[skill_label(game.selected),active.name],8,230,8,GOLD)
+		_belt_hint(active.name+" · "+("滑动瞄准，松手施放" if game.touch_controls else belt_cast_hint()+" · 右键取消"),MINT)
+		show_mode = false
 	elif not spring.is_empty():
 		var r:Dictionary=game.Catalog.Program.Spring.forms[str(spring.spring_rank)]
-		label("%s · 存水 %s / %d    余 %.1f 秒"%[active.name,shield_amount(spring.water),r.cap,spring.ttl],8,230,8,Color("#97e9e1"))
+		_belt_hint("%s · 存水 %s / %d    余 %.1f 秒"%[active.name,shield_amount(spring.water),r.cap,spring.ttl],Color("#97e9e1"))
 	elif not cloth.is_empty():
 		var edges:int=cloth.edges.size()/2
 		var timer:float=maxf(0,(cloth.end-Time.get_ticks_msec())/1000.0) if cloth.has("end") else cloth.ttl
-		label(active.name+" · "+("余 %d 面帘    %.1f 秒"%[edges,timer] if edges>0 else "支点尽失 · 已落幕"),8,230,8,active.color)
+		_belt_hint(active.name+" · "+("余 %d 面帘    %.1f 秒"%[edges,timer] if edges>0 else "支点已毁，帘已消失"),active.color)
 	elif game.passive_totals.get("clock_rank",0)==9 and not forecast.is_empty() and forecast.rate[game.clock_slot]>1.0:
 		var donors:=PackedStringArray()
 		for i in 4:
 			if forecast.rate[i]==0:donors.append(skill_label(i))
-		label("主钟 %s · %d 倍走时    %s 让时"%[skill_label(game.clock_slot),int(forecast.rate[game.clock_slot]),"、".join(donors)],8,230,8,MINT)
+		_belt_hint("主钟 %s · %d 倍走时    %s 让时"%[skill_label(game.clock_slot),int(forecast.rate[game.clock_slot]),"、".join(donors)],MINT)
 	elif game.touch_controls or Input.is_key_pressed(KEY_SHIFT):
-		bounded_label(active.name + " · " + active.hint, 8, 230, 280 if game.touch_controls else 308, 8, active.color)
+		if not chosen.is_empty():
+			_belt_hint(active.name+" · "+active.hint)
+	if show_mode and game.state=="play" and not game.inventory_open:
+		var hint := belt_cast_hint()
+		var w := ceilf(type.get_string_size(hint,HORIZONTAL_ALIGNMENT_LEFT,-1,8).x)+10
+		_matte(Rect2(299-w*0.5,240,w,16))
+		_hud_center(hint,299,251,8,WHITE)
 	if (Input.is_key_pressed(KEY_SHIFT) or not game.armed_item.is_empty()) and game.state=="play" and not game.inventory_open and game.extraction<=0 and game.hot_swap<0 and not chosen.is_empty() and active.type!="passive" and not game.can_return(game.selected,chosen):
 		if not pulling_coil and forge_count==0 and not moving_gate and not game.wing_recast(game.selected,chosen):draw_mana_preview(muster.cost if charging and muster.can else game.cast_cost(active))
 	var common_rate:float=game.cooldown_rate(game.passive_totals)
 	if game.touch_controls and OS.has_feature("bili_toy"):draw_thumb_basic()
+	if not game.touch_controls:
+		_belt_row(8,4,44,47)
 	for i in 4:
 		if game.touch_controls:
 			thumb_skill(i,chosen,forecast,common_rate)
 			continue
-		var x := int(skill_rect(i).position.x)
-		draw_set_transform(Vector2(0,skill_rect(i).position.y-234))
+		var rect := skill_rect(i)
+		var x := int(rect.position.x)
 		var item: Dictionary = game.sealed if i == 3 else game.slots[i]
-		panel(x, 234, 44, 28, MINT if i == 3 else LINE)
-		label(skill_label(i), x + 4, 258, 7, MINT if i == 3 else SOFT)
+		var current: bool = game.selected==i
+		var failed: bool = (current and rejected) or (i==3 and empty_r)
+		if current or failed:
+			_matte(rect,Color("#492a25") if failed else _SELECTED)
+			_matte(Rect2(x+3,250,9,10),EMBER if failed else MINT,2)
+		_hud_center(skill_label(i),x+7,258,8,INK if current or failed else SOFT)
 		if item.is_empty():
-			if i==3 and empty_r:
-				box(x+1,235,42,1,EMBER)
-			label("封存空", x + 8, 247, 8, SOFT)
+			_hud_center("封存槽" if i==3 else "技能槽",x+22,246,8,SOFT)
+			_skill_value(x,"空",EMBER if failed else SOFT)
 			continue
 		var spec: Dictionary = game.Catalog.describe(item)
-		if game.selected == i:
-			box(x + 1, 235, 42, 1, EMBER if rejected else spec.color)
 		if i==game.clock_slot and game.clock_candidate(i):
-			box(x+2,237,2,6,GOLD)
+			_disc(Vector2(x+3,237),1.5,GOLD)
 		var debt:float=game.borrowed_time.get(item.get("uid",item.id),0.0)
 		if debt>0:
-			label("欠%.1f"%debt,x+24,240,6,GOLD)
-		belt_name(spec.name,x+2,247,40,spec.color)
-		box(x+12,250,9,9,Color(spec.color,0.20))
-		center(spec.tag.left(1),x+16,257,7,spec.color)
+			_hud_center("欠时 %.1f 秒"%debt,x+22,241,7,GOLD)
+			_hud_center(spec.name,x+22,249,belt_name_size(spec.name,39),WHITE)
+		else:
+			belt_name(spec.name,x+2,246,40,WHITE)
+		_hud_center(spec.tag.left(1),x+17,258,7,spec.color)
 		if spec.type == "passive":
-			label("被动", x + 24, 258, 7, MINT)
+			_skill_value(x,"被动",SOFT)
 		elif game.wing_recast(i,item):
-			label("俯冲" if game.wing.mode=="stoop" else "落地",x+24,258,7,MINT)
+			_skill_value(x,"俯冲" if game.wing.mode=="stoop" else "落地",MINT)
 		elif spec.program.get("coil",0)>=8 and not game.coil_at(item).is_empty():
-			label("合阵",x+24,258,7,GOLD)
+			_skill_value(x,"合阵",MINT)
 		elif spec.program.get("unforge",false) and not game.forge_cells(item).is_empty():
-			label("化剑",x+24,258,7,GOLD)
+			_skill_value(x,"化剑",MINT)
 		elif not game.door_cells(item).is_empty():
-			label("移门",x+24,258,7,GOLD)
+			_skill_value(x,"移门",MINT)
 		elif game.can_return(i,item):
 			var fold:String=game.anchors[i].get("fold","")
 			var blocked:bool=fold!="stride_fold" and game.blink_landing(i,item,game.player).blocker!=""
 			var verb:String={"book_fold":"赴","stride_fold":"续","mirror_fold":"镜","home_fold":"回门"}.get(fold,"归")
 			var time:float=game.anchors[i].ttl
-			label(("阻" if blocked else verb)+("%.1f"%(ceilf(time*10)/10) if time>=0 else ""),x+23,258,7,EMBER if blocked else MINT)
+			_skill_value(x,("阻" if blocked else verb)+("%.1f"%(ceilf(time*10)/10) if time>=0 else ""),EMBER if blocked else MINT)
 		elif game.casts[i] > 0:
 			var buffered: bool = game.queued_cast.get("slot",-1)==i
 			var eta:float=(forecast.eta[i] if not forecast.is_empty() else game.casts[i])/common_rate
 			var held:bool=not forecast.is_empty() and forecast.rate[i]==0.0
-			label("待放" if buffered else ("让时" if held else "%.1fs" % (ceilf(eta*10)/10)), x + 23, 258, 7, SOFT if held else GOLD)
+			_skill_value(x,"待放" if buffered else ("让时" if held else "%.1fs" % (ceilf(eta*10)/10)), SOFT if held else GOLD)
 			var progress := clampf(1.0-float(game.casts[i])/maxf(0.01,spec.program.cooldown),0,1)
-			box(x+3,260,38,1,LINE)
-			box(x+3,260,roundi(38*progress),1,GOLD if buffered else spec.color)
+			_track(Rect2(x+3,260.5,38,1.3),progress,GOLD if buffered else MINT)
 		else:
-			var lack := ceili(game.cast_cost(spec)-game.energy)
-			label("缺%d" % lack if lack>0 else str(game.cast_cost(spec)),x+23,258,7,EMBER if lack>0 else SOFT)
-	draw_set_transform(Vector2.ZERO)
-	panel(PASSIVE_BELT.position.x, PASSIVE_BELT.position.y, PASSIVE_BELT.size.x, PASSIVE_BELT.size.y, LINE)
-	center("被动槽", 220, 245, 8, SOFT)
+			var cost: int = game.cast_cost(spec)
+			var lack := ceili(cost-game.energy)
+			_skill_value(x,"缺%d"%lack if lack>0 else str(cost),EMBER if lack>0 else WHITE)
+	_matte(PASSIVE_BELT)
+	_hud_center("被动槽",220,246,8,SOFT)
 	if game.passive.is_empty():
-		box(217, 254, 6, 1, LINE)
+		_hud_center("空",220,258,7,SOFT)
 	else:
 		var spec: Dictionary = game.Catalog.describe(game.passive)
 		belt_name(spec.name,200,258,40,spec.color)
 	if not game.touch_controls:
-		label("背包  %d/3" % game.bag_count(), 356, 230, 8, WHITE)
+		_matte(Rect2(356,219,45,13),_MATTE,2)
+		_hud_center("背包  %d/3" % game.bag_count(),378,229,8,WHITE)
+	_belt_row(8 if game.touch_controls else 356,3,36,38)
 	for i in 3:
 		var x := (8 if game.touch_controls else 356) + 38 * i
 		var hovered: bool = not game.pickup_drag.is_empty() and bag_at(get_global_mouse_position())==i
-		panel(x, 234, 36, 28, (MINT if game.bag[i].is_empty() else GOLD) if hovered else (GOLD if game.hot_swap == i else LINE))
-		if not game.touch_replace.is_empty():draw_rect(Rect2(x,234,36,28),GOLD,false,1.5)
+		if hovered or game.hot_swap==i or not game.touch_replace.is_empty():
+			_matte(Rect2(x,234,36,28),_SELECTED if game.bag[i].is_empty() else Color("#463b24"))
+			_stroke([Vector2(x+7,260),Vector2(x+29,260)],MINT if game.bag[i].is_empty() else GOLD)
 		if not game.bag[i].is_empty():
 			draw_inventory_item(game.bag[i], x)
 			if game.recent_chest_item(game.bag[i]):
 				draw_reward_mark(Vector2(x+32,237))
 		else:
-			box(x + 14, 247, 5, 1, LINE)
+			_stroke([Vector2(x+15,248),Vector2(x+21,248)],LINE,0.9)
 
 func draw_muster(plan:Dictionary,f:float) -> void:
-	var x:=145
-	var w:=185
-	box(x-5,187,w+10,33,Color(INK,0.92))
+	var x:=13
+	var w:=144
+	_matte(Rect2(x-5,184,w+10,33))
 	var text:="收 %d  ·  铸 %d  ·  耗法 %s"%[plan.take,plan.fresh,shield_amount(plan.cost)]
 	if not plan.can:text="法力不足，起手九剑需 %d 点"%plan.min
-	label(text,x,197,9,WHITE if plan.can else EMBER)
-	box(x,201,w,4,LINE)
-	box(x,201,roundi(w*f),4,MINT if plan.can else EMBER)
+	_hud_label(text,x,195,9,WHITE if plan.can else EMBER)
+	_track(Rect2(x,199,w,3),f,MINT if plan.can else EMBER)
 	var note:="场上无留剑"
 	if plan.stock>0:
 		if plan.mark<=1.0 and plan.can:
 			var tick:=roundi(x+clampf(plan.mark,0,1)*(w-1))
-			box(tick,199,2,8,GOLD)
+			_stroke([Vector2(tick,197),Vector2(tick,204)],GOLD,1.2)
 			note="轻点即可收齐 %d 把"%plan.stock if plan.mark<=0 else "全收 %d 把 · %.2f 秒"%[plan.stock,plan.mark*game.swords.CHARGE_TIME]
 		else:note="留剑 %d 把 · 当前法力不足以全收"%plan.stock
-	label(note,x,216,8,GOLD if plan.mark<=1 else EMBER)
+	_hud_label(note,x,213,8,GOLD if plan.mark<=1 else EMBER)
 
 func draw_mana_preview(cost: float) -> void:
-	var scale_x: float = 76.0/game.max_energy()
-	var now := roundi(game.energy*scale_x)
-	var after := roundi(maxf(0,game.energy-cost)*scale_x)
-	if now>after:
-		box(38+after,43,now-after,2,GOLD)
-	var need := mini(76,ceili(cost*scale_x))
+	_meter_segment(_MANA_Y,game.energy-cost,game.energy,game.max_energy(),GOLD)
 	if game.energy<cost:
-		box(38+now,43,maxi(1,need-now),2,EMBER)
+		_meter_segment(_MANA_Y,game.energy,cost,game.max_energy(),EMBER)
 
 func bag_at(p: Vector2) -> int:
 	var x := 8 if game.touch_controls else 356
@@ -1034,97 +1179,110 @@ func draw_pickup_drag() -> void:
 func draw_inventory_item(item: Dictionary, x: int) -> void:
 	var spec: Dictionary = game.Catalog.describe(item)
 	belt_name(spec.name,x+2,246,32,spec.color)
-	center(game.rank_name(item), x + 16, 257, 7, SOFT)
+	_hud_center(game.rank_name(item),x+18,258,7,SOFT)
 
 func draw_prompt() -> void:
 	if game.state != "play" or game.inventory_open:
 		return
 	if not game.interact.is_empty() and game.extraction <= 0.0 and game.pickup_drag.is_empty() and not game.touch_aim_drag:
-		var rect := action_rect() if game.touch_controls else Rect2(184,164,112,17)
-		panel(rect.position.x,rect.position.y,rect.size.x,rect.size.y,GOLD)
 		var full: bool = game.bag_count()==3 and game.interact.kind=="drop"
 		if game.touch_controls:
+			var rect := action_rect()
+			_matte(rect,_SELECTED)
 			var kind:String=game.interact.kind
 			var verb:String={"chest":"搜取","gate":"撤离","obstacle":"拆除","fruit":"采收","drop":"替换" if full else "拾取"}.get(kind,"交互")
 			var target:String=game.interact.label
 			if kind=="chest":target=game.site_title(game.interact.target)
 			elif kind=="gate":target=game.GATE_NAMES[game.interact.index]
 			elif kind=="drop":target=game.seal_name(game.interact.target.item)
+			elif kind=="fruit" and target.contains(" · "):
+				verb=target.get_slice(" · ",0)
+				target=target.get_slice(" · ",1)
+			elif kind=="obstacle" and target.contains("  "):
+				verb=target.get_slice("  ",0)
+				target=target.get_slice("  ",1)
 			if not game.touch_replace.is_empty():verb="取消";target="点背包格替换"
-			center(verb,rect.get_center().x,rect.position.y+12,10,GOLD)
-			bounded_label(target,rect.position.x+4,rect.position.y+24,rect.size.x-8,8,WHITE)
-		else:center("背包满 · 拖入替换" if full else "[F]  "+game.interact.label, 240, 176, 9, GOLD if full else WHITE)
+			_hud_center(verb,rect.get_center().x,rect.position.y+12,9,MINT)
+			belt_name(target,int(rect.position.x)+3,int(rect.position.y)+24,int(rect.size.x)-6,WHITE)
+		else:
+			var action: String = "背包已满，拖入背包替换" if full else "[F]  "+game.interact.label
+			var w := ceilf(type.get_string_size(action,HORIZONTAL_ALIGNMENT_LEFT,-1,9).x)+14
+			_matte(Rect2(240-w*0.5,164,w,17))
+			_hud_center(action,240,176,9,GOLD if full else MINT)
 	var text := ""
 	if game.chest_notice_left>0 and game.chest_receipt.chest.recipe!="" and game.pickup_drag.is_empty():
 		var page := "残页 · %s · 撤离后解锁"%game.chest_receipt.page
 		var width := maxi(142,ceili(type.get_string_size(page,HORIZONTAL_ALIGNMENT_LEFT,-1,8).x)+14)
-		panel(240-width*0.5,184,width,16,GOLD)
-		center(page,240,196,8,GOLD)
+		_matte(Rect2(240-width*0.5,184,width,16))
+		_hud_center(page,240,196,8,GOLD)
 	if game.notice_time > 0:
 		text = game.notice
 	elif game.swap_left > 0 and game.extraction<=0:
 		text = "换装冷却  %d 秒" % ceili(game.swap_left)
 	if not text.is_empty() and game.pickup_drag.is_empty():
-		panel(159, 202, 162, 17)
-		center(text, 240, 214, 9, GOLD)
+		var width := ceilf(type.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,9).x)+14
+		var right := basic_center().x-22 if game.touch_controls else 384.0
+		var mid := minf(240,right-width*0.5)
+		_matte(Rect2(mid-width*0.5,201,width,16))
+		_hud_center(text,mid,212,9,WHITE)
 	if game.touch_controls:
 		if game.stick_finger>=0:
 			var stick:Vector2=game.stick_origin
-			draw_circle(stick,26,Color(0.05,0.11,0.12,0.65))
-			draw_arc(stick,25,0,TAU,32,LINE,1.5)
-			draw_circle(stick+game.stick_axis*16,9,MINT)
+			_disc(stick,26,Color(_MATTE,0.65))
+			_ring(stick,25,LINE,1.25)
+			_disc(stick+game.stick_axis*16,9,MINT)
 		if game.void_ball.finger>=0:
 			var s=game.void_ball
-			draw_circle(s.origin,22,Color(INK,.8))
-			draw_arc(s.origin,21,0,TAU,32,MINT,1.5)
-			draw_circle(s.origin+s.axis*17,6,WHITE)
+			_disc(s.origin,22,Color(_MATTE,0.8))
+			_ring(s.origin,21,MINT,1.25)
+			_disc(s.origin+s.axis*17,6,WHITE)
 		if game.touch_aim_drag:
 			var from: Vector2 = game.aim_origin
 			var delta: Vector2 = (game.touch_point-from).limit_length(game.THUMB_RANGE)
 			var cancel_at: Vector2 = game.thumb_cancel_center()
 			var canceling: bool = game.touch_point.distance_to(cancel_at)<=16
-			draw_circle(from,22,Color(INK,0.85))
-			draw_arc(from,21,0,TAU,32,GOLD,1.5)
-			draw_line(from,from+delta,GOLD,2)
-			draw_circle(from+delta,6,GOLD)
-			draw_circle(cancel_at,16,EMBER if canceling else INK)
-			draw_arc(cancel_at,16,0,TAU,32,EMBER,1.5)
-			center("取消",cancel_at.x,cancel_at.y+3,9,INK if canceling else WHITE)
-		panel(TOUCH_BAG.position.x,TOUCH_BAG.position.y,TOUCH_BAG.size.x,TOUCH_BAG.size.y,MINT)
-		center("背包与状态",TOUCH_BAG.get_center().x,252,9,WHITE)
+			_disc(from,22,Color(_MATTE,0.85))
+			_ring(from,21,MINT,1.3)
+			if delta.length_squared()>0.01:
+				_stroke([from,from+delta],MINT,1.5)
+			_disc(from+delta,6,MINT)
+			_disc(cancel_at,16,EMBER if canceling else _MATTE)
+			_ring(cancel_at,15.4,EMBER,1.2)
+			_hud_center("取消",cancel_at.x,cancel_at.y+3,9,INK if canceling else WHITE)
+		_matte(TOUCH_BAG,_CONTROL)
+		_hud_center("背包与状态",TOUCH_BAG.get_center().x,251,9,WHITE)
 		return
 	if not game.forest.walkers.is_empty():
 		var order:="集火" if not game.forest.focus.is_empty() else ("驻守" if game.forest.destination!=Vector2.INF else "跟随")
-		panel(255,239,90,18,LINE)
-		center("树精 %d · %s"%[game.forest.walkers.size(),order],300,251,9,MINT)
-	elif not game.armed_item.is_empty():
-		center(belt_cast_hint(),299,252,8,WHITE)
+		_matte(Rect2(255,239,90,18))
+		_hud_center("树精 %d · %s"%[game.forest.walkers.size(),order],300,251,9,MINT)
 
 func draw_end() -> void:
-	box(0, 0, 480, 270, Color(0.018, 0.039, 0.040, 0.79))
+	box(0,0,480,270,Color("#04110fb3"))
 	if game.state=="abandon":
 		draw_exit_review()
 		return
 	var heading := "战局暂停"
-	var subtitle := "战局计时已暂停" if game.touch_controls else "Shift + 技能键 预瞄     Tab 查看状态"
+	var seconds := maxi(0,ceili(game.remaining))
+	var subtitle := "剩余 %02d:%02d，计时已暂停"%[floori(seconds/60.0),seconds%60] if game.touch_controls else "Shift + 技能键 预瞄     Tab 查看状态"
 	var action := "Esc / Enter  继续"
-	var color := GOLD
+	var color := WHITE
 	match game.state:
 		"settlement":
 			heading = "结算未保存"
-			subtitle = "本局结果仍在内存中"
+			subtitle = "本局结果尚未写入存档，请重试。"
 			action = "重试结算" if game.touch_controls else "Enter  重试结算"
 			color = EMBER
 	var paused: bool = game.state=="pause"
-	panel(115, 76, 250, 143 if paused else 118, color)
-	center(heading, 240, 110, 22, color)
-	center(subtitle, 240, 126 if game.state == "pause" else 132, 9, WHITE)
-	if game.state == "pause":
-		settings_button(PAUSE_SETTINGS)
-		end_button(PAUSE_RESUME,"继续战局" if game.touch_controls else "继续战局 · Esc",MINT)
-		end_button(PAUSE_EXIT,"离场核对" if game.touch_controls else "离场核对 · X",SOFT)
+	_matte(Rect2(115,76,250,143 if paused else 118),Color("#0d211d"))
+	_hud_center(heading,240,107,17,color)
+	_hud_center(subtitle,240,126 if paused else 132,9,SOFT)
+	if paused:
+		_hud_action(PAUSE_SETTINGS,"设置")
+		_hud_action(PAUSE_RESUME,"继续战局" if game.touch_controls else "继续战局 · Esc",WHITE,true)
+		_hud_action(PAUSE_EXIT,"核对离场损失" if game.touch_controls else "核对离场损失 · X")
 	else:
-		end_button(RETRY,action,color)
+		_hud_action(RETRY,action,WHITE,true)
 
 func end_button(rect: Rect2, text: String, ink: Color) -> void:
 	var hovered := rect.has_point(get_global_mouse_position())
@@ -1133,31 +1291,31 @@ func end_button(rect: Rect2, text: String, ink: Color) -> void:
 
 func draw_exit_review() -> void:
 	var review: Dictionary = game.exit_review
-	panel(51,21,378,230,EMBER)
-	label("结算并退出游戏" if game.quit_after_settle else "中途离场核对",65,46,16,WHITE)
-	label("按撤离失败结算",316,44,10,EMBER)
-	label("丢失刻印 %d     损伤保留 %d"%[review.lost,review.worn],65,66,10,GOLD)
+	_matte(Rect2(51,21,378,230),Color("#0d211d"))
+	_hud_label("结算并退出游戏" if game.quit_after_settle else "中途离场核对",65,46,16,WHITE)
+	_hud_label("按撤离失败结算",316,44,10,EMBER)
+	_hud_label("丢失刻印 %d     损伤保留 %d"%[review.lost,review.worn],65,66,10,GOLD)
 	box(65,71,350,1,LINE)
-	label("刻印",69,86,9,SOFT)
-	label("来源",233,86,9,SOFT)
-	label("离场结果",313,86,9,SOFT)
+	_hud_label("刻印",69,86,9,SOFT)
+	_hud_label("来源",233,86,9,SOFT)
+	_hud_label("离场结果",313,86,9,SOFT)
 	var rows: Array = review.rows
 	for i in range(game.exit_scroll,mini(rows.size(),game.exit_scroll+EXIT_COUNT)):
 		var row: Dictionary = rows[i]
 		var y := 104+19*(i-int(game.exit_scroll))
 		var spec: Dictionary = game.Catalog.describe(row.item)
-		label("%d转 · %s"%[game.Craft.rank_of(row.item),spec.name],69,y,10,spec.color)
-		label(row.source,233,y,9,SOFT)
-		label(row.effect,313,y,9,EMBER if row.lost else (GOLD if game.Craft.legendary(row.item) else MINT))
+		_hud_label("%d转 · %s"%[game.Craft.rank_of(row.item),spec.name],69,y,10,spec.color)
+		_hud_label(row.source,233,y,9,SOFT)
+		_hud_label(row.effect,313,y,9,EMBER if row.lost else (GOLD if game.Craft.legendary(row.item) else MINT))
 		box(65,y+5,346,1,LINE)
 	if rows.is_empty():
-		center("没有刻印需要结算",240,136,10,SOFT)
+		_hud_center("没有刻印需要结算",240,136,10,SOFT)
 	elif rows.size()>EXIT_COUNT:
 		var h := EXIT_ROWS.size.y*EXIT_COUNT/rows.size()
 		var offset: float = (EXIT_ROWS.size.y-h)*game.exit_scroll/(rows.size()-EXIT_COUNT)
 		box(413,EXIT_ROWS.position.y,2,EXIT_ROWS.size.y,LINE)
 		box(413,EXIT_ROWS.position.y+offset,2,h,GOLD)
-	label("不会入库：碎片 %d   未知残页 %d   功法 %d"%[review.shards,review.pages,review.scrolls],65,204,10,GOLD)
-	end_button(EXIT_KEEP,"返回战局" if game.touch_controls else "返回战局 · Esc",MINT)
-	end_button(EXIT_CONFIRM,("退出游戏" if game.quit_after_settle else "确认离场")+("" if game.touch_controls else " · Enter"),EMBER)
+	_hud_label("不会入库：碎片 %d   未知残页 %d   功法 %d"%[review.shards,review.pages,review.scrolls],65,204,10,GOLD)
+	_hud_action(EXIT_KEEP,"返回战局" if game.touch_controls else "返回战局 · Esc",WHITE,true)
+	_hud_action(EXIT_CONFIRM,("退出游戏" if game.quit_after_settle else "确认离场")+("" if game.touch_controls else " · Enter"),EMBER)
 

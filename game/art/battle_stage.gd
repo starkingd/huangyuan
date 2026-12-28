@@ -1,20 +1,25 @@
 extends SubViewport
 
 const Guard = preload("res://art/guard_model.gd")
-const CEL = preload("res://art/cel.gdshader")
+const Wayfarer = preload("res://art/wayfarer.gd")
+const Devices = preload("res://paper/devices.gd")
+const Theatre = preload("res://paper/theatre.gd")
 const UP := Vector3.UP
 var eye := Camera3D.new()
 var models := {}
 var cache := {}
 var materials := {}
 var groups := {}
-var trees:Array[Sprite3D]=[]
-var tree_count:=0
+var actor := Wayfarer.new()
+var echo_material:=ShaderMaterial.new()
+var echo:=Color.TRANSPARENT
 var used := {}
 var elapsed := 0.0
 var view
 var g
-const SCENERY:=preload("res://art/sprites.png")
+var paper:Theatre
+var stock:Texture2D
+var high_detail:=true
 
 func setup(sight) -> void:
 	view=sight
@@ -28,35 +33,35 @@ func setup(sight) -> void:
 	env.background_mode=Environment.BG_COLOR
 	env.background_color=Color(0,0,0,0)
 	eye.environment=env
-	make_sword()
+	paper=Theatre.new()
+	paper.setup(self)
+	stock=paper.stock
+	echo_material.shader=preload("res://paper/echo.gdshader")
+	make_effects()
 	preload("res://art/relic_meshes.gd").bake(cache)
+	actor.setup(self)
+
+func apply_quality(quality:bool) -> void:
+	high_detail=quality
+	var web:=OS.has_feature("web")
+	msaa_3d=(Viewport.MSAA_2X if web else Viewport.MSAA_4X) if quality else Viewport.MSAA_DISABLED
+	paper.directional=quality
+	paper.shadows.size=Vector2i.ONE*((576 if web else 896) if quality else 2)
+	view.floor_material.set_shader_parameter("directional",quality)
 
 func material_for(tint:Color,glow:=false,flash:=false) -> ShaderMaterial:
 	var key:=str(tint.to_rgba32())+str(glow)+str(flash)
 	if not materials.has(key):
 		var m:=ShaderMaterial.new()
-		m.shader=CEL
-		m.set_shader_parameter("patina",preload("res://art/gravel.png"))
+		m.shader=Theatre.INK
+		m.set_shader_parameter("stock",stock)
 		m.set_shader_parameter("tint",tint)
 		m.set_shader_parameter("glow",1.0 if glow else 0.0)
 		m.set_shader_parameter("flash",1.0 if flash else 0.0)
 		materials[key]=m
 	return materials[key]
 
-func make_sword() -> void:
-	# Long axis +Y, sharpened diamond section, separate facets on both sides.
-	var tool:=Guard.new()
-	tool.builder=SurfaceTool.new()
-	tool.builder.begin(Mesh.PRIMITIVE_TRIANGLES)
-	tool.band(Vector3(0,-1,0),Vector3(1.92,12,.78),Color("#dcefff"),.73,Vector3.ZERO,4)
-	tool.band(Vector3(0,4.4,0),Vector3(1.36,3.1,.68),Color.WHITE,.025,Vector3.ZERO,4)
-	tool.band(Vector3(0,-6.2,0),Vector3(5,.7,1.4),Color("#e7b666"))
-	tool.band(Vector3(0,-7.8,0),Vector3(.68,3,.68),Color("#4b2830"))
-	tool.band(Vector3(0,-9.4,0),Vector3(1.2,.9,1.2),Color("#ffda7d"))
-	for s in [-1,1]:
-		tool.band(Vector3(s*1.9,-5.9,0),Vector3(.8,1.6,1),Color("#ffc76c"),.23,Vector3(s,0,0))
-	cache.sword=tool.builder.commit()
-	tool.free()
+func make_effects() -> void:
 	var shard:=CylinderMesh.new()
 	shard.radial_segments=6
 	shard.rings=0
@@ -84,15 +89,18 @@ func on_stage(p:Vector2,r:=26.0) -> bool:
 
 # Reuse instance buffers; each material/shape combination costs one draw call.
 func instance(kind:String,tint:Color,pos:Vector3,basis3:Basis,glow:=false) -> void:
-	var key:=kind+str(tint.to_rgba32())+str(glow)
+	var ghost:=echo.a>0.
+	var key:=kind+"-echo" if ghost else kind+str(tint.to_rgba32())+str(glow)
 	if not groups.has(key):
 		var node:=MultiMeshInstance3D.new()
 		var buffer:=MultiMesh.new()
 		buffer.transform_format=MultiMesh.TRANSFORM_3D
+		buffer.use_custom_data=ghost
 		buffer.mesh=cache[kind]
 		buffer.instance_count=32
 		node.multimesh=buffer
-		node.material_override=material_for(tint,glow)
+		node.material_override=echo_material if ghost else material_for(tint,glow)
+		if glow or ghost:node.layers=2
 		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
 		groups[key]=buffer
@@ -101,9 +109,10 @@ func instance(kind:String,tint:Color,pos:Vector3,basis3:Basis,glow:=false) -> vo
 	if index>=batch.instance_count:
 		var previous:=batch.buffer
 		batch.instance_count*=2
-		previous.resize(batch.instance_count*12)
+		previous.resize(batch.instance_count*(16 if ghost else 12))
 		batch.buffer=previous
 	batch.set_instance_transform(index,Transform3D(basis3,pos))
+	if ghost:batch.set_instance_custom_data(index,echo)
 	used[key]=index+1
 
 func streak(a:Vector3,b:Vector3,width:float,c:Color) -> void:
@@ -140,17 +149,24 @@ func sync_guard(e:Dictionary,dt:float) -> void:
 			instance("ring",view.foe_color(e).lightened(.25),at,Basis(UP,g.clock*5)*Basis(Vector3.RIGHT,.95)*(2+pulse),true)
 			instance("orb",Color("#fff7bd"),at,Basis.IDENTITY*pulse,true)
 
+func blade_frame(dir:Vector3,roll:float) -> Basis:
+	var across := dir.cross(eye.basis.z).normalized()
+	if across.is_zero_approx():across=eye.basis.x
+	return Basis(across,dir,across.cross(dir))*Basis(UP,roll)
+
 func draw_swords(t:float) -> void:
 	for s in g.swords.planted:
 		if s.age<-.42 or not on_stage(s.p):continue
 		var h:=maxf(0,-s.age*195)
-		var pos:=to_world(s.p,5+h)
-		var rot:=Basis(Vector3.BACK,PI+.16)*Basis(UP,s.p.x)
-		instance("sword",Color.WHITE,pos,rot,true)
+		var sway:float=.13*sin(s.blade_id*3.1)+.34*(1.-Theatre.lift(s.age))
+		var down:=Vector3(sway,-1.,.05).normalized()
+		var pos:=to_world(s.p,h)-down*8.4
+		var size3:=minf(1.,.15+(g.swords.LIFE-s.age)*2.)
+		instance("whiteblade",Color.WHITE,pos,blade_frame(down,.2*cos(s.blade_id))*size3)
+		if s.age>=0:paper.foot(s.p,4.3*size3)
 		if s.age<0:streak(pos,pos+UP*23,1.35,Color("#ffe7a6"))
 		elif s.age<.35:
-			var scale3:Vector3=Vector3.ONE*(1+s.age*29)
-			instance("ring",Color("#ffbf45"),to_world(s.p,.45),Basis.from_scale(scale3),true)
+			instance("ring",Color("#ffbf45"),to_world(s.p,.45),Basis.IDENTITY*(1+s.age*29),true)
 	for dragon in g.swords.dragons.values():
 		for i in dragon.blades.size():
 			var p:Vector2=dragon.blades[i]
@@ -160,11 +176,14 @@ func draw_swords(t:float) -> void:
 			if link>0:axis=dragon.spine[link].direction_to(dragon.spine[link-1])
 			if axis==Vector2.ZERO:axis=dragon.heading
 			if i>0:axis=axis.rotated(.56 if i%2==0 else -.56)
+			var returning:bool=dragon.arriving.has(dragon.ids[i])
+			if returning and p!=dragon.spine[link]:
+				axis=p.direction_to(dragon.spine[link])
 			var dir:=to_world(axis,.15*cos(t*8-link*.6)).normalized()
 			var pos:=to_world(p,12+sin(t*8-link*.6)*2)
-			var k:=1.
-			instance("sword",Color.WHITE,pos,Basis(Quaternion(UP,dir))*Basis(UP,t*3+i)*(.94 if i==0 else .75)*k,true)
-			streak(pos-dir*6*k,pos-dir*17*k,.42*k,Color("#ffd78c"))
+			var roll:float=.41*sin(t*4.+link*.62)
+			instance("whiteblade",Color.WHITE,pos,blade_frame(dir,roll)*(.98 if i==0 else .71))
+			streak(pos-dir*6,pos-dir*(26. if returning else 17.),.92 if returning else .42,Color("#a3f1ff") if returning else Color("#ffd78c"))
 
 func vortex(p:Vector2,r:float,t:float) -> void:
 	if not on_stage(p):return
@@ -191,8 +210,35 @@ func flame(p:Vector3,axis:Vector3,k:float,t:float) -> void:
 		var mote:=head-axis*f*16*k+radial*f*4*k
 		streak(mote,mote-axis*1.8*k,.7*k,Color("#ffbb44"))
 
+func silhouette(p:Vector2,t:float,angle:float,tint:Color,hover:=0.) -> void:
+	if tint.a<=0. or not on_stage(p):return
+	echo=tint
+	actor.pose(to_world(p,hover),t,angle,0.,0.,angle,-1,0.,0.,"",0.,hover,0.,1.,true)
+	echo=Color.TRANSPARENT
+
+func lure(p:Vector2,t:float,fade:float) -> void:
+	silhouette(p,t,.3*sin(t*2.),Color("#be9cff",.87*fade),3.7+1.6*sin(t*4.))
+
+func rift_echo(unit:Dictionary) -> void:
+	var fold:Dictionary=unit.rift
+	if not fold.arrived or fold.left<=0 or not on_stage(fold.origin):return
+	var rig:Guard=models.get(unit.id)
+	if not rig:
+		sync_guard(unit,frame_dt)
+		rig=models[unit.id]
+		rig.visible=false
+	var fade:=clampf(fold.left/g.RIFT_STRIKE,0.,1.)
+	var base:=Transform3D(Basis(UP,fold.face*.92)*rig.scale.x,to_world(fold.origin,6.*(1.-fade)))
+	var from:=base*rig.global_transform.affine_inverse()
+	echo=Color("#cdb4ff",.68*fade)
+	for joint:MeshInstance3D in rig.joints.values():
+		var trans:Transform3D=from*joint.global_transform
+		instance(joint.mesh.resource_name,Color.WHITE,trans.origin,trans.basis)
+	echo=Color.TRANSPARENT
+
 func field_fx(field:Dictionary,t:float) -> void:
 	if not field.has("p"):return
+	if Devices.submit(self,field,t):return
 	var radius:float=field.get("r",16)
 	var c:Color=field.get("color",Color("#73ceff"))
 	if field.get("hostile",false) and field.has("origin") and not field.get("blast",false):
@@ -242,8 +288,21 @@ func field_fx(field:Dictionary,t:float) -> void:
 		for rate in [.24,1.]:
 			streak(base,base+Basis(UP,t*rate).x*radius*(.46+rate*.42),1.6,c)
 
+func paint_mote(p:Vector3,tag:String,t:float) -> void:
+	var c:Color=view.shard_colors.get(tag,Color("#5bceff"))
+	if tag=="":
+		instance("orb",c,p,Basis.from_scale(Vector3.ONE*3.1))
+		instance("ring",Color("#bdfaff"),p,Basis(UP,t*2)*Basis(Vector3.RIGHT,.72)*2,true)
+	else:
+		instance("wall",c,p,Basis(UP,t*2)*Basis(Vector3.BACK,.78)*Basis.from_scale(Vector3(3,4,1)))
+
 func spells(t:float) -> void:
 	draw_swords(t)
+	for mark in g.anchors.values():
+		if mark.get("fold","") in ["book_fold","mirror_fold","home_fold","stride_fold"]:continue
+		if not on_stage(mark.p):continue
+		var ink:=Color("#b0a2ff",.69) if g.blink_clear(mark.p) else Color("#ff715e",.7)
+		silhouette(mark.p,t,mark.face*.86,ink)
 	for field in g.floods:field_fx(field,t)
 	for disc in g.discs:
 		if not on_stage(disc.p):continue
@@ -253,6 +312,7 @@ func spells(t:float) -> void:
 			var axes:=Basis(UP,i*TAU/6+t*17)
 			streak(at+axes.x*3,at+axes.x*5+axes.z*3,2,Color("#ffecac"))
 	for e in g.enemies:
+		if e.hp>0 and e.has("rift"):rift_echo(e)
 		if e.hp<=0 or not e.has("prism") or e.prism.t<0:continue
 		var a:=to_world(e.p,21)
 		var b:=to_world(g.prism_tip(e.prism,g.prism_angle(e.prism.t)),9)
@@ -267,23 +327,20 @@ func spells(t:float) -> void:
 			var y:=maxf(.0,(6+i)*k*(1-f)+sin(f*PI)*6*k)
 			var chip:=to_world(fallen.p,y)+d*(3+f*10)*k
 			var tint:=Color("#ffb144") if i%3==0 else Color("#4c4151")
-			instance("wall",tint,chip,Basis(d,f*9+i)*Basis.from_scale(Vector3(2,3,1.5)*k*(1-f)))
+			instance("peel",tint,chip,Basis(d,f*9+i)*k*(1.-f))
 	for mote in g.motes:
 		if not on_stage(mote.p):continue
 		var p:=to_world(mote.p,view.mote_lift(mote))
-		var c:Color=view.shard_colors.get(mote.tag,Color("#5bceff"))
-		if mote.tag=="":
-			instance("orb",c,p,Basis.from_scale(Vector3.ONE*3.1))
-			instance("ring",Color("#bdfaff"),p,Basis(UP,t*2)*Basis(Vector3.RIGHT,.72)*2,true)
-		else:
-			instance("wall",c,p,Basis(UP,t*2)*Basis(Vector3.BACK,.78)*Basis.from_scale(Vector3(3,4,1)))
+		paint_mote(p,mote.tag,t)
 	if g.void_ball.rank>0:vortex(g.void_ball.pos,g.void_ball.reach(),t)
 	for w in g.walls:
 		if not on_stage(w.box.get_center()) or w.hp<=0:continue
 		var p:=to_world(w.box.get_center())
-		var rise:=smoothstep(-.045,.2,t-w.get("born",t-1))
-		var size3:=to_world(w.box.size/14.0,rise)
-		instance("bastion",w.get("color",Color("#965e3a")),p,Basis.from_scale(size3))
+		var folded:=Theatre.lift(t-w.get("born",t-1))
+		var tilt:=Basis(Vector3.RIGHT,(folded-1.)*1.48)
+		var size3:=to_world(w.box.size/14.,.88)
+		var shade:=Color.WHITE if w.hp>w.max_hp*.33 else Color("#c5aa9c")
+		instance("goldfold" if w.get("metal",false) else "stonefold",shade,p,tilt*Basis.from_scale(size3))
 	for shot in g.shots:
 		if not on_stage(shot.p):continue
 		var k:=.82 if shot.get("basic",false) else 1.
@@ -295,7 +352,7 @@ func spells(t:float) -> void:
 			streak(pos-axis*8,pos-axis*22,1.25,shot.color)
 			continue
 		if shot.get("blade",false):
-			instance("sword",Color.WHITE,pos,Basis(Quaternion(UP,axis.normalized()))*Basis(UP,t*6)*k,true)
+			instance("whiteblade",Color.WHITE,pos,blade_frame(axis.normalized(),.41*sin(t*4))*k)
 			streak(pos-axis*4*k,pos-axis*15*k,1.5*k,shot.color)
 			continue
 		if shot.get("flame",false) or shot.has("heat"):
@@ -345,47 +402,17 @@ func spells(t:float) -> void:
 				prev=q
 
 func sites(t:float) -> void:
-	for gate in g.GATES:
+	for index in g.GATES.size():
+		var gate:Vector2=g.GATES[index]
 		if not on_stage(gate,50):continue
-		var p:=to_world(gate)
-		var axes:=Basis(UP,atan2(g.SPAWN.x-gate.x,g.SPAWN.y-gate.y))
-		instance("portal",Color.WHITE,p,axes)
-		for side in [-1,1]:
-			instance("orb",Color("#3f3441"),p+axes.x*24*side+UP*.09,Basis.from_scale(Vector3(20,.14,17)))
-		var pivot:=p+UP*23
-		for i in 2:
-			var spin:=axes*Basis(Vector3.BACK,t*(1.1 if i else -.76))*Basis(Vector3.RIGHT,PI*.5)
-			instance("ring",Color("#96fff0") if i else Color("#ffde83"),pivot,spin*(15+i*3),true)
-			for j in 4:
-				var a:=spin*Basis(UP,j*PI*.5)
-				instance("seal",Color("#74efd4"),pivot+a.x*(15+i*3),a*Basis(Vector3.RIGHT,-PI*.5)*.33,true)
+		paper.portal(index)
 	for site in g.chests:
 		if not on_stage(site.p):continue
 		var p:=to_world(site.p)
 		var axes:=Basis(UP,atan2(g.SPAWN.x-site.p.x,g.SPAWN.y-site.p.y))
 		var phase:float=g.site_phase(site) if site.open else 0.0
-		var shade:=Color("#a19a9c") if site.open else Color.WHITE
-		instance("orb",Color("#322735"),p+UP*.13,axes*Basis.from_scale(Vector3(22,.2,15)))
-		match site.kind:
-			"relic":
-				instance("relic",shade,p,axes)
-				instance("lid",shade,p+axes*Vector3(0,7.6,-6),axes*Basis(Vector3.RIGHT,-1.9*smoothstep(0,.48,phase)))
-			"archive":
-				instance("archive",shade,p,axes)
-				instance("books",shade,p,axes)
-				if phase<.28:instance("books",shade,p+UP*8,axes)
-			"crystal":
-				var tint:Color=view.shard_colors.get(site.tag,Color("#8bddff"))
-				var broken:bool=phase>=g.QUARRY_STRIKE
-				instance("crystal",shade*tint,p,axes*Basis.from_scale(Vector3(1,.22 if broken else 1.,1)))
-				if broken and phase<.95:
-					var f:=inverse_lerp(g.QUARRY_STRIKE,.95,phase)
-					for i in 7:
-						var mid:=p+Vector3(cos(i*4)*f*12,10*(1-f)+sin(f*PI)*9,sin(i*4)*f*12)
-						instance("spark",tint,mid,Basis(Vector3.RIGHT,f*7+i)*(4*(1-f)),true)
-		if not site.open:
-			var h:float=16 if site.kind=="relic" else 24
-			instance("seal",Color("#ffe379"),p+UP*(h+sin(t*3)),Basis(UP,t*1.3)*.56,true)
+		axes*=Basis(Vector3.RIGHT,(paper.unfold(site.p)-1.)*1.35)
+		paint_site(site,p,axes,phase,t)
 	for drop in g.drops:
 		if not on_stage(drop.p):continue
 		var h:=7.+sin(t*4)*2
@@ -393,8 +420,41 @@ func sites(t:float) -> void:
 			var f:=clampf((g.CHEST_NOTICE-g.chest_notice_left)/g.CHEST_LIFT,0,1)
 			h+=14*sin(f*PI)+5*(1-f)
 		instance("seal",g.BLUEPRINTS[drop.item.id].color,to_world(drop.p,h),Basis(UP,t*2),true)
-	for ally in g.coop.teammates.values():
-		if on_stage(ally):instance("pilgrim",Color.WHITE,to_world(ally),Basis(UP,atan2(g.player.x-ally.x,g.player.y-ally.y)))
+	var model_id:=-2
+	for user in g.coop.teammates:
+		var ally:Vector2=g.coop.teammates[user]
+		if not on_stage(ally):continue
+		if g.coop.ally_forms.has(user):
+			paper.mimic(g.coop.ally_forms[user],ally,model_id)
+			model_id-=1
+		else:
+			var net:Array=g.coop.ally_pose.get(user,[1,false])
+			var angle:float=net[0]*.96
+			var lift:float=net[2]/.694 if net.size()>2 else 0.
+			actor.pose(to_world(ally,lift),t,angle,float(net[1]),t*10.,angle,-1,0.,0.,"",0.,lift,0.,1.,true)
+
+func paint_site(site:Dictionary,p:Vector3,axes:Basis,phase:float,t:float) -> void:
+	var shade:=Color("#a19a9c") if site.open else Color.WHITE
+	match site.kind:
+		"relic":
+			instance("relic",shade,p,axes)
+			instance("lid",shade,p+axes*Vector3(0,7.6,-6),axes*Basis(Vector3.RIGHT,-1.9*smoothstep(0,.48,phase)))
+		"archive":
+			instance("archive",shade,p,axes)
+			instance("books",shade,p,axes)
+			if phase<.28:instance("books",shade,p+UP*8,axes)
+		"crystal":
+			var tint:Color=view.shard_colors.get(site.tag,Color("#8bddff"))
+			var broken:bool=phase>=g.QUARRY_STRIKE
+			instance("crystal",shade*tint,p,axes*Basis.from_scale(Vector3(1,.22 if broken else 1.,1)))
+			if broken and phase<.95:
+				var f:=inverse_lerp(g.QUARRY_STRIKE,.95,phase)
+				for i in 7:
+					var mid:=p+Vector3(cos(i*4)*f*12,10*(1-f)+sin(f*PI)*9,sin(i*4)*f*12)
+					instance("spark",tint,mid,Basis(Vector3.RIGHT,f*7+i)*(4*(1-f)),true)
+	if not site.open:
+		var h:float=16 if site.kind=="relic" else 24
+		instance("seal",Color("#ffe379"),p+UP*(h+sin(t*3)),Basis(UP,t*1.3)*.56,true)
 
 func spirit(tree:Dictionary,walking:bool) -> void:
 	var p:=to_world(tree.p)
@@ -414,163 +474,53 @@ func spirit(tree:Dictionary,walking:bool) -> void:
 			instance("root",Color.WHITE,p+facing*Vector3(side*4,8,0),facing*Basis(Vector3.RIGHT,gait*side*.52))
 		p+=UP*(4+absf(gait)*1.4)
 	var axes:=Basis(UP,yaw)*Basis(Vector3.RIGHT,.35*lean)
+	if not walking:
+		axes*=Basis(Vector3.RIGHT,(Theatre.lift(g.clock-tree.get("planted_at",-2.),true)-1.)*1.44)
 	if walking:
 		for side in [-1,1]:
 			var arm:=axes*Basis(Vector3.RIGHT,-.38+gait*side*.45-lean*1.55)*Basis(Vector3.BACK,side*.22)
 			instance("branch",Color.WHITE,p+axes*Vector3(side*7,18,0),arm)
 	instance("oak",Color.WHITE,p,axes)
-	var crown:=axes*Basis(Vector3.BACK,sin(g.clock*1.5+tree.p.x)*.07)
-	if walking:crown*=Basis.from_scale(Vector3(.81,.93,.75))
-	instance("crown",Color("#89c877"),p+axes*Vector3(0,27,-3),crown)
-
-var verge:Array[Vector2]=[]
-var region:=-1
-
-func roadside()->void:
-	if region!=g.active_map:
-		region=g.active_map
-		verge.clear()
-		for path in g.PATHS:
-			for i in range(1,path.size()):
-				var p:Vector2=path[i-1]
-				var dir:=p.direction_to(path[i])
-				for j in range(0,int(p.distance_to(path[i])),12):
-					var side:=1. if sin(j*43+p.y)>0. else -1.
-					verge.append(p+dir*(j+cos(j)*4)+dir.orthogonal()*side*(17+absf(sin(j+p.y))*19))
-	var shade:Color=[Color("#c8e987"),Color("#ffc281"),Color("#bcf1ff")][region]
-	for pos in verge:
-		if not on_stage(pos,8.):continue
-		var choice:=sin(pos.x*11+pos.y*3)
-		var kind:="flowers" if choice>.7 else ("pebbles" if choice<-.73 else "tuft")
-		var tilt:=0. if kind=="pebbles" else .24*sin(g.clock*1.8+pos.x*.04)
-		instance(kind,shade,to_world(pos),Basis(Vector3.BACK,tilt)*Basis(UP,pos.x)*(.88+choice*.29))
-		if choice>.4:
-			instance("tuft",shade,to_world(pos+Vector2(6,-3)),Basis(Vector3.BACK,tilt)*.65)
+	var wake:=Theatre.lift(g.clock-tree.get("awoke",-2.),true)
+	var growth:=Theatre.lift(g.clock-tree.get("planted_at",-2.)-.095,true)
+	var size_factor:=.72 if walking else .86
+	var canopy:=Basis(Vector3.BACK,.075*sin(g.clock*1.5+tree.p.x)+gait*.14)
+	canopy*=Basis(Vector3.RIGHT,(growth-1.)*1.33+.28*lean)
+	instance("arbor",Color.WHITE,p+axes*Vector3(0,27,-3),canopy*size_factor*(.74+.26*wake))
 
 func scenery() -> void:
 	sites(g.clock)
-	roadside()
 	for walker in g.forest.walkers:
 		if on_stage(walker.p):spirit(walker,true)
-	tree_count=0
-	for item in g.props:
-		if not on_stage(item.p,52):continue
-		if item.kind>=2:
-			instance("tuft" if item.kind==2 else "flowers",Color.WHITE,to_world(item.p),Basis(Vector3.BACK,.17*sin(g.clock*2+item.p.x))*(1.+.25*item.v))
-			continue
-		if item.kind==1:
-			instance("crag",Color.WHITE,to_world(item.p),Basis(UP,item.p.y)*(.93+item.v*.09))
-			continue
-		if item.has("plant_rank"):
-			spirit(item,false)
-			continue
-		if trees.size()==tree_count:
-			var card:=Sprite3D.new()
-			card.region_enabled=true
-			card.alpha_cut=SpriteBase3D.ALPHA_CUT_DISCARD
-			card.alpha_scissor_threshold=.4
-			card.billboard=BaseMaterial3D.BILLBOARD_ENABLED
-			card.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR
-			add_child(card)
-			trees.append(card)
-		var sprite:=trees[tree_count]
-		tree_count+=1
-		sprite.visible=true
-		var h:float=68+item.v*7
-		var autumn:bool=item.v==1 or g.active_map==1
-		sprite.texture=SCENERY
-		var half:=sprite.texture.get_size()/2
-		sprite.region_rect=Rect2(Vector2(half.x if autumn else 0,0),half)
-		sprite.pixel_size=h/half.y
-		sprite.position=to_world(item.p)+eye.basis.y*h*.427
-		sprite.offset.x=sin(g.clock*1.2+item.p.x)*4
-		var delta:Vector2=g.screen_point(g.player)-g.screen_point(item.p)
-		var fade:=absf(delta.x)<26 and delta.y>-h and delta.y<8
-		sprite.alpha_cut=SpriteBase3D.ALPHA_CUT_DISABLED if fade else SpriteBase3D.ALPHA_CUT_DISCARD
-		sprite.modulate=Color(1,1,1,.24 if fade else 1.)
-	for i in range(tree_count,trees.size()):trees[i].visible=false
+	paper.scenery()
 
 var heading:=.65
 var frame_dt:=0.
 var motion:=0.
 
 func traveler(dt:float) -> void:
-	var t:float=g.clock
-	var casting:bool=g.gesture>0 and g.gesture_kind!="basic"
-	var attack=g.basic
-	var gear:String=["sword","bow","staff","buckler"][attack.kind]
-	var age:float=attack.DELAY[attack.kind]-attack.remaining
-	var acting:bool=not casting and age<(.5 if gear=="buckler" else .32)
-	var dir:Vector2=(g.gesture_dir if casting else g.walk_heading)/g.FLAT
-	if acting:dir=attack.direction
-	if (casting or g.walking or acting) and dir.length_squared()>.001:
-		var goal:=atan2(dir.x,dir.y)
-		heading=lerp_angle(heading,goal,1.-exp(-dt*(42. if acting else 23.)))
-	var axes:=Basis(UP,heading)
-	motion=move_toward(motion,float(g.walking),dt*10.)
-	var step:=sin(float(g.stride))*motion
-	var cast:=sin(PI*float(g.gesture)/g.gesture_span) if casting else 0.
-	var strike:=0.
-	var twist:=0.
-	if acting:
-		strike=(1.-smoothstep(.07,.31,age))
-		if gear=="sword":
-			twist=(1. if attack.reverse else -1.)*(1.-2.*smoothstep(0,.15,age))*strike
-		if gear=="buckler":strike=.72+.28*strike-.25*attack.contact/.12
-	var lift:float=view.flight_height(g.wing_pose_time())/.694
-	var foot:=to_world(g.player,5.25+lift+absf(step)*.94+.22*sin(t*3.6))
-	var hue:=Color("#ff968d") if g.flinch>0 else Color.WHITE
-	var torso:=axes*Basis(UP,twist*.42)*Basis(Vector3.RIGHT,.095*absf(step)+.15*cast+.09*strike)
-	instance("coat",hue,foot,torso)
-	# Legs follow travel even when aiming sideways or backing away.
-	var travel:Vector2=g.walk_heading/g.FLAT
-	var run:=Basis(UP,atan2(travel.x,travel.y)) if g.walking else axes
-	for s in [-1,1]:
-		var foot_axes:=run*Basis(Vector3.RIGHT,s*step*.68)
-		instance("boot",hue,foot+run*Vector3(s*3,2,0),foot_axes)
-		var hem:=torso*Basis(Vector3.BACK,s*.26)*Basis(Vector3.RIGHT,.21+.56*motion+.14*step*s+.07*sin(t*4+s))
-		instance("mantle",hue,foot+torso*Vector3(s*3,14,-4),hem)
-		var shoulder:=foot+torso*Vector3(s*5.5,15,0)
-		var swing:float=-.22+step*s*.51-cast*.65
-		if s==1:swing=-.58-cast*1.13-strike*1.01+.14*step*(1.-strike)
-		elif gear=="bow":swing=lerpf(swing,-1.22,strike)
-		var arm:=torso*Basis(UP,.43*twist-.46*strike)*Basis(Vector3.RIGHT,swing)*Basis(Vector3.BACK,s*.28)
-		instance("sleeve",hue,shoulder,arm)
-		if s==1:
-			var hand:=shoulder-arm.y*9
-			var rot:=axes
-			match gear:
-				"sword":
-					rot=axes*Basis(UP,1.22*(1.-strike)+1.17*twist)*Basis(Vector3.RIGHT,.86+.78*strike+.54*cast)
-					hand+=rot.y*7.6
-				"bow":
-					rot=axes*Basis(Vector3.BACK,-.47+.28*strike)
-					var pull:=hand-rot.z*(3.6+4.*strike*exp(-age*31.))
-					for side in [-1,1]:
-						streak(hand+rot*Vector3(0,side*9,-3.5),pull,.54,Color("#ffedba"))
-				"staff":
-					rot=axes*Basis(Vector3.RIGHT,.25+strike*1.18+cast)
-					if strike>0.:
-						instance("ring",Color("#98f7ff"),hand+rot.y*13,rot*(2.+5.*strike),true)
-				"buckler":
-					rot=axes*Basis(UP,.34*(1.-strike))*Basis(Vector3.RIGHT,-.16*strike)
-					hand+=rot.z*strike*3.
-			instance(gear,Color.WHITE,hand,rot)
-	var tip:=foot+torso*Vector3(-4,18,-4)
-	for j in 7:
-		var d:=axes*Vector3(.38*sin(t*5-j*.84)-.45,.26*cos(j*1.1-t*6)-.22+.19*motion,-1)
-		var next:=tip+d*4.
-		instance("scarf",Color.WHITE,tip.lerp(next,.5),Basis(Quaternion(Vector3.BACK,d.normalized()))*Basis.from_scale(Vector3(1.32-j*.14,1,1)))
-		tip=next
+	actor.battle(dt)
+
+func flush_instances() -> void:
+	for key in groups:groups[key].visible_instance_count=used.get(key,0)
+	used.clear()
+	render_target_update_mode=SubViewport.UPDATE_ONCE
 
 func refresh() -> void:
 	var area:=PhoneFrame.bounds
-	var width:=clampi(get_window().size.x,960,1920)
+	if elapsed==0. or high_detail!=g.mix_panel.saved_detail:
+		apply_quality(g.mix_panel.saved_detail)
+	var web:=OS.has_feature("web")
+	var extent:=get_window().size
+	var base:=maxi(extent.x,extent.y)
+	var cap:=(1760 if web else 2560) if high_detail else (1060 if web else 1440)
+	var width:=clampi(roundi(base*(1.10 if high_detail else 1.)),800,cap)
 	size=Vector2i(width,roundi(width*area.size.y/area.size.x))
 	# sin(pitch) matches the map's compressed Y axis, including near map edges.
 	eye.set_orthogonal(area.size.y,.5,1500.)
 	eye.rotation=Vector3(-asin(g.FLAT.y),g.view_turn*PI*.5,0)
 	eye.position=to_world(g.unproject(g.camera.round()+area.get_center()))+eye.basis.z*660.
+	paper.frame(area)
 	var dt:=clampf(g.clock-elapsed,0.,.08)
 	frame_dt=dt
 	elapsed=g.clock
@@ -578,8 +528,10 @@ func refresh() -> void:
 	for e in g.enemies:
 		if e.hp>0 and on_stage(e.p):sync_guard(e,dt)
 	scenery()
-	if g.guise.is_empty():traveler(dt)
+	if g.guise.is_empty():
+		traveler(dt)
+	else:
+		actor.knot.visible=false
+		paper.mimic(g.guise,g.player,-1)
 	spells(g.clock)
-	for key in groups:groups[key].visible_instance_count=used.get(key,0)
-	used.clear()
-	render_target_update_mode=SubViewport.UPDATE_ONCE
+	flush_instances()

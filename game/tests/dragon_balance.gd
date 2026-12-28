@@ -23,20 +23,24 @@ func _initialize() -> void:
 		if dragon.count+meter[0]!=start_count or meter[1]>start_count*Dragon.DAMAGE:
 			quit(1)
 			return
-	var previous:=2.0
 	for n in range(1,160):
-		var ratio:=Dragon.speed_ratio(n)
-		if ratio>previous or not is_equal_approx(ratio,clampf(2.0-(n-1)*1.2/80,0.8,2)):
-			quit(1)
-			return
-		previous=ratio
+		var flight:=Dragon.new(Vector2.ZERO,Vector2.RIGHT*100,1.,[],n)
+		for speed in [112.,150.]:
+			var before:=flight.spine[0]
+			flight.advance(.05,Vector2.ZERO,[],Callable(),speed)
+			if not is_equal_approx(before.distance_to(flight.spine[0]),speed*1.2*.05):
+				printerr("Unexpected sword dragon speed with %d blades at current speed %.1f"%[n,speed])
+				quit(1)
+				return
+	print("Dragon speed: 1.2x for 1..159 blades at both movement speeds")
 	var trial=Dragon.new(Vector2.ZERO,Vector2.RIGHT*100,1)
 	trial.shatter([0,1,2,3,4,5,6,7])
 	var invulnerable:={"p":Vector2.ZERO,"id":2,"hp":10,"boss":false}
 	var start:Vector2=trial.spine[0]
 	trial.age=0.3
 	trial.advance(0.01,Vector2.ZERO,[invulnerable],func(_e,_d,_id):return 0.0,112)
-	if trial.count!=1 or not is_equal_approx(start.distance_to(trial.spine[0]),2.24):
+	if trial.count!=1 or not is_equal_approx(start.distance_to(trial.spine[0]),112.*1.2*.01):
+		printerr("Shattering eight swords must not accelerate the surviving sword")
 		quit(1)
 		return
 	trial.advance(0.01,Vector2.ZERO,[invulnerable,invulnerable],func(_e,d,_id):return d,112)

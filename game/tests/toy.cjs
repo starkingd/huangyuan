@@ -43,6 +43,69 @@ async function saved(page, pattern) {
   }
   throw Error('Missing save state: '+pattern+' '+(await readSave(page)).slice(0,300));
 }
+// Read the presented canvas, not WebGL's cleared backbuffer. Ignore HUD and clock pixels.
+async function battlePixels(page,touch,first) {
+  await page.waitForTimeout(480);
+  const second=await page.screenshot();
+  const metrics=await page.evaluate(async frames=>{
+    const pixels=[];
+    for (const bytes of frames){
+      const raw=Uint8Array.from(atob(bytes),c=>c.charCodeAt(0));
+      const image=await createImageBitmap(new Blob([raw],{type:'image/png'}));
+      const canvas=document.createElement('canvas');
+      canvas.width=480;canvas.height=270;
+      const ctx=canvas.getContext('2d');
+      ctx.drawImage(image,0,0,480,270);
+      pixels.push(ctx.getImageData(65,64,341,117).data);
+      image.close();
+    }
+    const [a,b]=pixels;
+    let changed=0,leaf=0,path=0,ink=0;
+    for(let j=0;j<a.length;j+=4){
+      const r=b[j],g=b[j+1],blue=b[j+2];
+      if(Math.abs(a[j]-r)+Math.abs(a[j+1]-g)+Math.abs(a[j+2]-blue)>48)changed++;
+      if(g>88 && g>r*1.10 && g>blue*1.09)leaf++;
+      if(r>151 && r>g*1.1 && g>blue*1.21)path++;
+      if(blue>r*1.35 && blue>g && blue>66)ink++;
+    }
+    return {changed,leaf,path,ink};
+  },[first,second].map(data=>data.toString('base64')));
+  console.log(touch?'touch':'desktop','battlefield pixels:',metrics);
+  assert(metrics.leaf>6200 && metrics.path>630 && metrics.ink>20,'Missing terrain, path or character');
+  assert(metrics.changed>32,'Static battlefield');
+}
+async function swordTargeting(page,image) {
+  // Sample the two edges of the sword's arc, away from the character, cursor and weapon.
+  const edgePixels=async name=>{
+    await page.waitForTimeout(480);
+    return page.evaluate(async data=>{
+      const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
+      const frame=await createImageBitmap(new Blob([bytes],{type:'image/png'}));
+      const canvas=document.createElement('canvas');
+      canvas.width=480;canvas.height=270;
+      const ctx=canvas.getContext('2d');
+      ctx.drawImage(frame,0,0,480,270);
+      frame.close();
+      const pixels=ctx.getImageData(0,0,480,270).data;
+      let gold=0;
+      for(let y=104;y<=150;y++)for(let x=250;x<=276;x++){
+        const d=Math.hypot(x-240,(y-127)/.72);
+        if(Math.abs(d-34)>2)continue;
+        const i=(y*480+x)*4;
+        if(pixels[i]>223 && pixels[i+1]>193 && pixels[i+2]<177)gold++;
+      }
+      return gold;
+    },(await image(name)).toString('base64'));
+  };
+  await page.mouse.move(825,339);
+  const idle=await edgePixels('ready');
+  await page.keyboard.press('a');
+  const aim=await edgePixels('aim');
+  await page.mouse.click(825,339);
+  const fired=await edgePixels('confirmed');
+  console.log('Sword aim arc pixels:',{idle,aim,fired});
+  assert(aim>idle+10 && aim>fired+10,'A must arm the sword preview until the click');
+}
 async function main() {
   const browser=await chromium.launch({headless:true,executablePath:process.env.ELEMENTAL_BROWSER,
     args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--autoplay-policy=no-user-gesture-required']});
@@ -80,7 +143,19 @@ async function main() {
         await image('map');
         await click(420,245);
         await saved(page,/"carried":/);
-        await image('raid');
+        await page.waitForTimeout(800);
+        await battlePixels(page,touch,await image('raid'));
+        if(!touch)await swordTargeting(page,image);
+        for(const detailed of [false,true]){
+          await click(360,17);
+          if(touch)await click(238,153);
+          if(!detailed)await image('style');
+          await click(detailed?242:192,30);
+          await click(318,224);
+          if(touch)await click(183,194);
+          await page.waitForTimeout(550);
+          await battlePixels(page,touch,await image(detailed?'paper':'smooth'));
+        }
         await page.reload();
         await page.locator('#status').waitFor({state:'hidden',timeout:45000});
         await saved(page,/"last":\s*\{\s*"/);

@@ -309,7 +309,7 @@ static func compile(base: Dictionary, rank: int, id: int, lineage := 0) -> Dicti
 			labels.append("立五格铁墙；再按，"+f[2])
 		elif step=="sword_dragon":
 			result.merge({"op":step,"name":"万剑归宗","target":"cursor","delivery":"summon","energy":27,"cooldown":17.0},true)
-			labels.append("轻点聚九剑，蓄力可尽燃法力。优先收留剑，每把 1 点；新铸每把 3 点。每剑伤敌即碎，剑少飞得更快。")
+			labels.append("轻点聚九剑，蓄力可耗尽法力。先收回场上的剑，每把 1 点；新铸每把 3 点。剑龙以你当前移速的 %.1f 倍飞行，剑数不影响速度。每把剑伤敌即碎。"%preload("res://sword_dragon.gd").SPEED_RATIO)
 		elif step in ["sword_seed","sword_rain"]:
 			result.merge({"op":step,"target":"point","delivery":"field"},true)
 			if step=="sword_rain":result.merge({"name":"天女散花","energy":38,"cooldown":12.0},true)

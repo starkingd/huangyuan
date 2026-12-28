@@ -235,7 +235,9 @@ func build(part:String,side:int) -> ArrayMesh:
 
 func joint(parent:Node3D,part:String,pos:Vector3,side:int,cache:Dictionary,mat:Material) -> MeshInstance3D:
 	var key := "%s-%s-%d"%[role,part,side if part=="arm" else 0]
-	if not cache.has(key):cache[key]=build(part,side)
+	if not cache.has(key):
+		cache[key]=build(part,side)
+		cache[key].resource_name=key
 	var member := MeshInstance3D.new()
 	parent.add_child(member)
 	member.mesh=cache[key]

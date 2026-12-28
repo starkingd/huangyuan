@@ -7,20 +7,60 @@ class DetailOverlay extends "res://hud.gd":
 	var context := "当前"
 	var sealed := false
 	var baseline := ""
+	var paper := StyleBoxFlat.new()
+
+	func _ready() -> void:
+		super._ready()
+		paper.bg_color = Color("#11231f")
+		paper.set_corner_radius_all(4)
+		paper.set_border_width_all(1)
+		paper.border_color = Color("#436158")
+		paper.shadow_size = 5
+		paper.shadow_color = Color(0,0,0,0.35)
+
+	func panel(x: float, y: float, w: float, h: float, _accent := LINE) -> void:
+		draw_style_box(paper,Rect2(x,y,w,h))
+
+	func detail_wrap(paragraphs: PackedStringArray, width: float) -> PackedStringArray:
+		# Use Chinese line breaking so punctuation and decimal values stay together.
+		var rows := PackedStringArray()
+		for paragraph in paragraphs:
+			var block := TextParagraph.new()
+			block.width = width
+			block.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+			block.add_string(paragraph,type,9,"zh")
+			for i in block.get_line_count():
+				var span := block.get_line_range(i)
+				rows.append(paragraph.substr(span.x,span.y-span.x))
+		return rows
 
 	func _draw() -> void:
-		if not item.is_empty():
-			render_skill_detail(item,anchor,traits,context,sealed,baseline)
+		if item.is_empty():
+			return
+		var point := anchor
+		if game.touch_controls or not game.logistics.mobile_detail.is_empty():
+			draw_rect(PhoneFrame.extend(Rect2(0,0,480,270)),Color(0.02,0.06,0.05,0.78))
+			var layout := detail_layout(item,traits.stats[2],12 if baseline!="" else 0)
+			# The shared tooltip places its right edge eight units before the anchor.
+			point = Vector2(248+layout.w*0.5,135)
+		render_skill_detail(item,point,traits,context,sealed,baseline)
 
 const SLOT_Y := [86, 114, 142, 170, 198]
 const SLOT_NAMES := ["技能 1", "技能 2", "技能 3", "封存槽", "被动槽"]
+const VAULT_BG := Color("#0c1917")
+const VAULT_BAR := Color("#142823")
+const VAULT_RULE := Color("#2c443c")
+const VAULT_HOVER := Color("#1b352e")
+const VAULT_PICK := Color("#1c483c")
+const VAULT_QUIET := Color("#78958a")
+var vault_fill := StyleBoxFlat.new()
 const Craft = preload("res://crafting.gd")
 const Catalog = preload("res://seal_catalog.gd")
-const SEARCH := Rect2(200, 67, 76, 18)
-const FILTER := Rect2(279, 69, 55, 15)
-const KIND := Rect2(337,69,42,15)
-const SORT := Rect2(382,69,66,15)
-const ORDER := Rect2(450,69,21,15)
+const SEARCH := Rect2(200, 63, 76, 22)
+const FILTER := Rect2(279, 65, 55, 20)
+const KIND := Rect2(337,65,42,20)
+const SORT := Rect2(382,65,66,20)
+const ORDER := Rect2(450,65,21,20)
 const SORT_MENU := Rect2(382,85,88,105)
 const SORT_NAMES := ["入库时间","转数","敏捷","体力","力量","智慧","幸运"]
 const KINDS := ["全类型","主动","被动"]
@@ -42,10 +82,12 @@ const BOOK_PREV := Rect2(8, 78, 49, 121)
 const BOOK_NEXT := Rect2(423, 78, 49, 121)
 const MATERIAL_Y := [86, 112, 138, 164]
 const ROW_COUNT := 6
-const REPORT := Rect2(412, 44, 53, 16)
+const REPORT := Rect2(412, 36, 56, 24)
 const DEPART := Rect2(365, 235, 107, 27)
 const ROWS := Rect2(200, 86, 272, 119)
+const ITEM_INFO := Rect2(438,207,34,23)
 const RESET_FILTERS := Rect2(300,153,72,19)
+const CLEAR_RESULTS := Rect2(400,207,72,23)
 const RPT_CLOSE := Rect2(359, 48, 69, 20)
 const RPT_ITEMS := Rect2(166,48,56,20)
 const RPT_HITS := Rect2(122,48,40,20)
@@ -122,8 +164,8 @@ var supply_key := ""
 var supply_rows := []
 var return_recipe := ""
 const BACK_RECIPE := Rect2(116,66,77,16)
-const PRESETS := Rect2(69,66,42,16)
-const MAP_PICK := Rect2(114,66,81,16)
+const PRESETS := Rect2(69,64,42,20)
+const MAP_PICK := Rect2(114,64,81,20)
 const MANUAL_PICK := Rect2(251,236,109,24)
 var library := preload("res://manual_library.gd").new()
 var manual_open := false
@@ -156,6 +198,7 @@ var message_ok := false
 
 func _ready() -> void:
 	super._ready()
+	vault_fill.corner_detail = 8
 	search.position = SEARCH.position
 	search.placeholder_text = "名称 / 效果"
 	search.tooltip_text = "可组合名称、元素、效果、词条或转数，例如：时间 主动 冻结"
@@ -186,6 +229,23 @@ func _ready() -> void:
 	library.hide()
 	add_child(library)
 	library.setup(search)
+	# The library takes its own copy of the original field in setup().
+	for style in ["normal", "focus"]:
+		var frame := StyleBoxFlat.new()
+		frame.bg_color = VAULT_BAR
+		frame.set_corner_radius_all(3)
+		frame.set_border_width_all(1)
+		frame.border_color = MINT if style == "focus" else VAULT_RULE
+		frame.content_margin_left = 5
+		frame.content_margin_right = 3
+		frame.content_margin_top = 0
+		frame.content_margin_bottom = 0
+		search.add_theme_stylebox_override(style, frame)
+	search.add_theme_color_override("font_color",WHITE)
+	search.add_theme_color_override("font_placeholder_color",SOFT)
+	search.add_theme_color_override("caret_color",MINT)
+	search.add_theme_color_override("selection_color",VAULT_PICK)
+	search.size = SEARCH.size
 	search.text_changed.connect(func(_value): offset = 0; selected_uid = ""; checked.clear())
 	search.text_submitted.connect(func(_value): search.release_focus())
 
@@ -260,6 +320,14 @@ func slot_at(index: int) -> Rect2:
 func row_height()->int:
 	return 30 if game.touch_controls else 20
 
+func menu_step() -> int:
+	return 20 if game.touch_controls else 15
+
+func vault_menu_rect(sorting: bool) -> Rect2:
+	var rect := SORT_MENU if sorting else FILTER_MENU
+	rect.size.y = menu_step()*(SORT_NAMES.size() if sorting else ceili(filters.size()/3.0))
+	return rect
+
 func rows_shown()->int:
 	return 4 if game.touch_controls else ROW_COUNT
 
@@ -287,6 +355,8 @@ func close_choice()->void:
 	search.visible=not report_open and mode!=2
 
 func choice_target(i:int)->Rect2:
+	if mode==0 and i>=3:
+		return Rect2(50 if i==3 else 238,146,184 if i==3 else 192,42)
 	return Rect2(50+128*(i%3),99+47*floori(i/3.0),124,42)
 
 func slot_title(i:int)->String:
@@ -323,27 +393,47 @@ func draw_choice()->void:
 	var item:Dictionary=game.profile.find_item(touch_choice)
 	if item.is_empty():return
 	var spec:Dictionary=Catalog.describe(item)
-	draw_rect(PhoneFrame.extend(Rect2(0,0,480,270)),Color(INK,.84))
-	panel(38,34,404,206,LINE)
-	draw_emblem(spec,Vector2(52,47))
-	label(spec.name,72,61,14,spec.color)
-	label(game.rank_name(item)+" · "+("被动" if spec.type=="passive" else "主动"),280,59,10,SOFT)
-	bounded_label(message if message!="" else spec.hint,51,85,372,10,EMBER if message!="" else WHITE)
+	box(0,0,480,270,VAULT_BG)
+	vault_seal(spec,Vector2(61,48),10)
+	label(spec.name,79,53,14)
+	label(game.rank_name(item)+("传奇" if Craft.legendary(item) else ""),164,52,10,GOLD if Craft.legendary(item) else SOFT)
+	label(spec.element_name+"  ·  "+("被动" if spec.type=="passive" else "主动"),218,52,10,SOFT)
+	label(game.legend_status(item),356,52,10,GOLD)
+	label(game.attribute_text(item),51,68,9)
+	if spec.type!="passive":
+		label("耗法 %d     冷却 %.2f 秒" % [game.cast_cost(spec),spec.program.cooldown/game.cooldown_rate(current_traits.passives)],167,68,9)
+	var hints := detail_wrap(PackedStringArray([message if message!="" else spec.hint]),378)
+	for i in hints.size():
+		label(hints[i],51,82+i*11,9,EMBER if message!="" else SOFT)
 	for i in (4 if mode==1 else SLOT_NAMES.size()):
 		var r:=choice_target(i)
 		var uid:String=material_slots[i] if mode==1 else game.profile.data.plan[i]
-		var current:Dictionary=game.profile.find_item(uid)
+		var current:Dictionary=game.profile.find_item(uid) if mode==1 else planned_item(i,uid)
 		var valid:bool=mode==1 or i!=4 or spec.type=="passive"
-		panel(r.position.x,r.position.y,r.size.x,r.size.y,MINT if uid==touch_choice else LINE)
-		center(slot_title(i),r.get_center().x,r.position.y+16,11,WHITE if valid else SOFT)
+		var active := uid==touch_choice
+		vault_surface(r,VAULT_PICK if active else (VAULT_HOVER if valid else VAULT_BAR),4)
+		var slot := slot_title(i)
+		if mode==0 and i==3:
+			slot += "  ·  局内不能更换"
+		elif not valid:
+			slot += "  ·  仅限被动"
+		label(slot,r.position.x+10,r.position.y+15,9,MINT if active else SOFT)
 		var name:String="空" if current.is_empty() else Catalog.describe(current).name
-		if mode==0 and i<3 and current.is_empty():name="基础刻印"
-		center(("当前 · " if uid==touch_choice else "")+name if valid else "仅限被动",r.get_center().x,r.position.y+32,9,MINT if uid==touch_choice else SOFT)
-	button(CHOICE_INFO,"技能详情")
-	if mode==0 and game.profile.data.plan.has(touch_choice):button(CHOICE_REMOVE,"卸下刻印")
-	button(CHOICE_CLOSE,"返回")
+		if active:
+			name = "已装备" if mode==0 else "已放入"
+		elif not current.is_empty():
+			name += "   " + ("基础" if uid=="" else game.rank_name(current))
+		label(name,r.position.x+10,r.position.y+32,10,WHITE if valid else VAULT_QUIET)
+		if valid and not active:
+			vault_arrow(Vector2(r.end.x-11,r.get_center().y),Vector2.RIGHT,MINT,3)
+	vault_action(CHOICE_INFO,"技能详情",true)
+	if mode==0 and game.profile.data.plan.has(touch_choice):
+		center("卸下刻印",CHOICE_REMOVE.get_center().x,217,10,WHITE)
+	vault_action(CHOICE_CLOSE,"返回")
 
 func remove_rect(index: int) -> Rect2:
+	if mode==0 and game.touch_controls:
+		return Rect2(158,slot_at(index).position.y,34,25)
 	return Rect2(158,slot_at(index).position.y+4,30,17)
 
 func button(rect: Rect2, title: String, active := false) -> void:
@@ -661,21 +751,21 @@ func handle_click(p: Vector2, key: int) -> void:
 		return
 	if sort_open:
 		sort_open = false
-		if key == MOUSE_BUTTON_LEFT and SORT_MENU.has_point(p):
-			sort_by = floori((p.y-SORT_MENU.position.y)/15.0)
+		if key == MOUSE_BUTTON_LEFT and vault_menu_rect(true).has_point(p):
+			sort_by = floori((p.y-SORT_MENU.position.y)/menu_step())
 			offset = 0
 		return
 	if filter_open:
 		filter_open = false
-		if key == MOUSE_BUTTON_LEFT and FILTER_MENU.has_point(p):
-			var index := int((p.x - FILTER_MENU.position.x) / 50.0) + 3 * int((p.y - FILTER_MENU.position.y) / 15.0)
+		if key == MOUSE_BUTTON_LEFT and vault_menu_rect(false).has_point(p):
+			var index := int((p.x - FILTER_MENU.position.x) / 50.0) + 3 * int((p.y - FILTER_MENU.position.y) / menu_step())
 			if index < filters.size():
 				element_filter = index
 				checked.clear()
 				offset = 0
 				selected_uid = ""
-			return
-	if key==MOUSE_BUTTON_LEFT and RESET_FILTERS.has_point(p) and has_item_filters() and visible_items().is_empty():
+		return
+	if key==MOUSE_BUTTON_LEFT and filter_reset_at(p):
 		search.clear()
 		kind_filter = 0
 		element_filter = 0
@@ -711,7 +801,9 @@ func handle_click(p: Vector2, key: int) -> void:
 			return
 	if key != MOUSE_BUTTON_LEFT:
 		return
-	if mode != 3 and DEPART.has_point(p):
+	if mode==0 and selected_uid!="" and ITEM_INFO.has_point(p):
+		mobile_detail = game.profile.find_item(selected_uid)
+	elif mode != 3 and DEPART.has_point(p):
 		if mode == 1:
 			combine()
 		elif fitting_slot>=0:
@@ -885,6 +977,65 @@ func confirm_fitting() -> void:
 		message = "已装入%s"%SLOT_NAMES[fitting_slot]
 		message_ok = true
 
+func vault_surface(rect: Rect2, tint: Color, radius := 3) -> void:
+	vault_fill.bg_color = tint
+	vault_fill.set_corner_radius_all(radius)
+	draw_style_box(vault_fill,rect)
+
+func vault_rule(x: float, y: float, end: float) -> void:
+	draw_line(Vector2(x,y),Vector2(end,y),VAULT_RULE)
+
+func vault_hover(rect: Rect2) -> bool:
+	return not game.touch_controls and rect.has_point(get_global_mouse_position())
+
+func vault_arrow(p: Vector2, direction: Vector2, tint: Color, length := 2.5) -> void:
+	# Keep the antialias fringe narrow when the logical canvas is upscaled.
+	draw_set_transform(p,0,Vector2.ONE*0.25)
+	var d := direction * length * 4
+	draw_polyline(PackedVector2Array([-d*0.5+d.orthogonal(),d*0.5,-d*0.5-d.orthogonal()]),tint,3.6,true)
+	draw_set_transform(Vector2.ZERO)
+
+func vault_action(rect: Rect2, title: String, selected := false, arrow := Vector2.ZERO) -> void:
+	var hovered := vault_hover(rect)
+	if hovered or selected:
+		vault_surface(rect,VAULT_PICK if selected else VAULT_HOVER)
+	var tint := MINT if selected or hovered else WHITE
+	var mid := rect.get_center()
+	if arrow != Vector2.ZERO:
+		vault_arrow(Vector2(rect.end.x-6,mid.y),arrow,tint if selected else SOFT,2.0)
+		mid.x -= 4
+	center(title,mid.x,mid.y+3,9,tint)
+
+func vault_header(stock: Dictionary) -> void:
+	box(0,0,480,270,VAULT_BG)
+	var touch: bool = game.touch_controls and not manual_open and not report_open
+	label("后勤处",9,23,14)
+	if touch:
+		var last_page := maxi(0,visible_items().size()-rows_shown()) if mode!=2 else 0
+		for rect: Rect2 in [MOBILE_PREV,MOBILE_NEXT]:
+			var back := rect == MOBILE_PREV
+			var available := mode==2 or (offset>0 if back else offset<last_page)
+			vault_arrow(rect.get_center(),Vector2.LEFT if back else Vector2.RIGHT,WHITE if available else LINE,3.5)
+		center("详情",MOBILE_INFO.get_center().x,22,9,WHITE if selected_uid!="" or fitting_slot>=0 or mode==2 else VAULT_QUIET)
+	else:
+		label("荒原",61,22,9,SOFT)
+	for i in MODES.size():
+		var r := Rect2(142+49*i,8,47,22)
+		if vault_hover(r):
+			vault_surface(r,VAULT_HOVER)
+		center(MODES[i],r.get_center().x,22,10,MINT if mode==i else (WHITE if vault_hover(r) else SOFT))
+		if mode==i:
+			vault_surface(Rect2(r.position.x+7,29,33,1.5),MINT,1)
+	var settings_tint := MINT if vault_hover(BASE_SETTINGS) else SOFT
+	for j in 2:
+		var y := 16 + j*6
+		draw_line(Vector2(355,y),Vector2(367,y),settings_tint,0.9)
+		draw_set_transform(Vector2(359+4*j,y),0,Vector2.ONE*0.25)
+		draw_circle(Vector2.ZERO,8,settings_tint,true,-1,true)
+		draw_set_transform(Vector2.ZERO)
+	label("设置",372,22,9,settings_tint)
+	center("仓库  %d 枚" % stock.vault.size(),437,22,9)
+
 func _draw() -> void:
 	if not details.item.is_empty():
 		details.item = {}
@@ -898,25 +1049,15 @@ func _draw() -> void:
 		if not mobile_detail.is_empty():draw_skill_detail(mobile_detail,Vector2(240,134))
 		return
 	var stock: Dictionary = game.profile.data
-	box(0, 0, 480, 270, Color("#142623"))
-	box(0, 0, 480, 33, Color("#1c3430"))
-	box(8, 10, 3, 18, GOLD)
-	label("后勤处", 17, 25, 17)
-	if game.touch_controls and not manual_open and not report_open:
-		button(MOBILE_PREV,"‹")
-		button(MOBILE_NEXT,"›")
-		button(MOBILE_INFO,"详")
-	else:
-		label("荒原" if OS.has_feature("huangyuan_3d") or OS.has_feature("bili_toy") else "五行边境", 80, 23, 9, SOFT)
-	if not mobile_detail.is_empty():
-		draw_skill_detail(mobile_detail,Vector2(240,134))
-	for i in MODES.size():
-		button(Rect2(142 + 49 * i, 8, 47, 22), MODES[i], mode == i)
-	settings_button(BASE_SETTINGS)
-	label("仓库  %d 枚" % stock.vault.size(), 409, 22, 10, MINT)
+	vault_header(stock)
 	if manual_open:
 		return
 	var preview := loadout_preview(get_global_mouse_position())
+	if not mobile_detail.is_empty():
+		if fitting_slot>=0 and preview.has("traits") and preview.uid==mobile_detail.get("uid",""):
+			show_fitted_detail(DEPART.get_center(),preview)
+		else:
+			draw_skill_detail(mobile_detail,Vector2(240,134))
 	draw_summary(stock.last,preview)
 	if return_recipe != "":
 		button(BACK_RECIPE,"< 返回配方")
@@ -937,37 +1078,16 @@ func _draw() -> void:
 		else:
 			draw_warehouse_detail()
 		return
-	label("出战配置", 8, 81, 10)
-	button(PRESETS,"方案",preset_index>=0)
+	var trying := fitting_slot>=0 or not preview.is_empty()
+	label("试装预览" if trying else "出战装备", 9, 78, 10, MINT if trying else WHITE)
+	vault_action(PRESETS,"方案",preset_index>=0,Vector2.RIGHT)
 	if return_recipe=="":
-		button(MAP_PICK,game.Maps.NAMES[game.chosen_map]+"  ›")
+		vault_action(MAP_PICK,"选择战区",false,Vector2.RIGHT)
+	vault_rule(8,84,192)
 	for i in SLOT_NAMES.size():
 		draw_slot(i, stock.plan[i],preview)
 	draw_warehouse(stock,preview)
-	box(8, 232, 464, 1, LINE)
-	var instruction := "点刻印选择槽位，或拖入左侧槽位" if game.touch_controls else "选刻印装配，或先点槽位试装   ·   Shift 详解"
-	if not selected_uid.is_empty():
-		instruction = "点击出战槽位装配"
-	if fitting_slot>=0:
-		instruction = "%s试装 · 选择仓库刻印"%SLOT_NAMES[fitting_slot]
-	if not message.is_empty():
-		instruction = message
-	if not preview.is_empty():
-		instruction = preview.caption
-	var passive_note: String = preview.get("passive_note","")
-	label(instruction, 10, 246 if passive_note!="" else 252, 9, (EMBER if preview.error!=OK else GOLD) if not preview.is_empty() else ((MINT if message_ok else EMBER) if not message.is_empty() else SOFT))
-	if passive_note!="":
-		label(passive_note,10,259,8,SOFT)
-	if fitting_slot>=0:
-		var ready := selected_uid!="" and preview.has("traits")
-		if ready:
-			button(DEPART,"确认装配",true)
-		else:
-			center("已装备" if selected_uid!="" and selected_uid==stock.plan[fitting_slot] else ("不可装配" if selected_uid!="" else "待选刻印"),DEPART.get_center().x,252,10,SOFT)
-	else:
-		var manual: String = stock.get("manual","")
-		button(MANUAL_PICK,"功法 · "+("未携带" if manual=="" else game.Cultivation.BOOKS[manual].name))
-		button(DEPART, "出发  [Enter]", true)
+	draw_departure(stock,preview)
 	if preset_index>=0:
 		draw_presets()
 		if Input.is_key_pressed(KEY_SHIFT):
@@ -976,6 +1096,56 @@ func _draw() -> void:
 		draw_report(stock.last)
 	else:
 		draw_warehouse_detail()
+
+func draw_departure(stock: Dictionary, preview: Dictionary) -> void:
+	vault_rule(8,231,472)
+	var fitting := fitting_slot>=0
+	var caption := ""
+	var tone := SOFT
+	if not preview.is_empty():
+		caption = preview.caption
+		tone = MINT if preview.error==OK else EMBER
+	elif message!="":
+		caption = message
+		tone = MINT if message_ok else EMBER
+	elif fitting:
+		caption = "%s  ·  选择要试装的刻印" % SLOT_NAMES[fitting_slot]
+	elif selected_uid!="":
+		var chosen: Dictionary = game.profile.find_item(selected_uid)
+		if not chosen.is_empty():
+			caption = "已选 %s  ·  选择装配槽位" % game.seal_name(chosen)
+	else:
+		label(game.Maps.NAMES[game.chosen_map],10,252,11)
+		label(game.Maps.DIFFICULTIES[game.chosen_difficulty].name,64,252,9,SOFT)
+		label("%d 分钟内撤离" % (game.ROUND/60.0),97,252,9,SOFT)
+	var note: String = preview.get("passive_note","")
+	var room := 345 if fitting else 235
+	var size := 9 if type.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,9).x<=room else 8
+	if type.get_string_size(note,HORIZONTAL_ALIGNMENT_LEFT,-1,8).x>room:
+		label(caption,10,243,size,tone)
+		var lines := detail_wrap(PackedStringArray([note]),room)
+		for i in lines.size():
+			label(lines[i],10,254+i*11,8,SOFT)
+	else:
+		label(caption,10,246 if note!="" else 252,size,tone)
+		if note!="":
+			label(note,10,259,8,SOFT)
+	if not fitting:
+		var manual: String = stock.get("manual","")
+		var title: String = "未携带" if manual=="" else game.Cultivation.BOOKS[manual].name
+		vault_surface(MANUAL_PICK,VAULT_HOVER if vault_hover(MANUAL_PICK) else VAULT_BAR)
+		label("功法",258,251,9,SOFT)
+		label(title,282,251,9)
+		vault_arrow(Vector2(352,248),Vector2.RIGHT,SOFT)
+	var ready := not fitting or (selected_uid!="" and preview.has("traits"))
+	if not ready:
+		var reason := "已装备" if selected_uid!="" and selected_uid==stock.plan[fitting_slot] else ("不可装配" if selected_uid!="" else "待选刻印")
+		vault_surface(DEPART,VAULT_BAR)
+		center(reason,DEPART.get_center().x,252,10,SOFT)
+		return
+	vault_surface(DEPART,MINT.lightened(0.14) if vault_hover(DEPART) else MINT,4)
+	center("确认装配" if fitting else "出发",DEPART.get_center().x-5,252,11,VAULT_BG)
+	vault_arrow(Vector2(458,249),Vector2.RIGHT,VAULT_BG,3.0)
 
 func open_chart(departing: bool) -> void:
 	search.release_focus()
@@ -997,7 +1167,7 @@ func set_manual_open(value: bool) -> void:
 	sort_open = false
 
 func draw_warehouse_detail() -> void:
-	if not Input.is_key_pressed(KEY_SHIFT) or filter_open or sort_open or search.has_focus():
+	if not mobile_detail.is_empty() or not Input.is_key_pressed(KEY_SHIFT) or filter_open or sort_open or search.has_focus():
 		return
 	var p := get_global_mouse_position()
 	var preview := loadout_preview(p)
@@ -1250,28 +1420,39 @@ func draw_presets() -> void:
 func summary_values(traits: Dictionary) -> Array:
 	return [game.life_limit(traits.stats),game.energy_limit(traits.stats,game.equipped_manual(),traits.burden),game.ground_speed(traits.stats,traits.passives),game.base_regen(traits.stats,traits.passives)]
 
+func vault_stat(x: float, title: String, value: String, delta: float, decimals := 0, burden := 0) -> void:
+	if burden:
+		center("法力上限 -%d%%" % burden,x,42,8,EMBER)
+	else:
+		center(title,x,42,8,SOFT)
+	if is_zero_approx(delta):
+		center(value,x,56,11)
+		return
+	var change := ("+" if delta>0 else "")+String.num(delta,decimals)
+	var width := type.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,10).x
+	var total := width+2+type.get_string_size(change,HORIZONTAL_ALIGNMENT_LEFT,-1,8).x
+	var start := roundf(x-total*0.5)
+	label(value,start,56,10)
+	label(change,start+width+2,56,8,MINT if delta>0 else EMBER)
+
 func draw_summary(report: Dictionary, preview: Dictionary) -> void:
-	panel(8, 39, 464, 26)
+	box(0,32,480,30,VAULT_BAR)
+	draw_line(Vector2(196,37),Vector2(196,57),LINE)
 	var comparing := preview.has("traits")
 	var traits: Dictionary = preview.get("traits",current_traits)
-	label("试装预览" if comparing else "出战属性", 16, 51, 10, GOLD if comparing else MINT)
-	if traits.burden>0:label("法力上限 -%d%%"%traits.burden,14,62,8,EMBER)
 	var stats: Array = traits.stats
 	for i in stats.size():
 		var delta: int = stats[i]-current_traits.stats[i]
-		label("%s %d%s" % [Catalog.ATTRIBUTES[i],stats[i]," (%+d)"%delta if delta!=0 else ""],79+i*65,50,9,MINT if delta>0 else (EMBER if delta<0 else WHITE))
+		vault_stat(26+i*37,Catalog.ATTRIBUTES[i],str(stats[i]),delta)
 	var values := summary_values(traits)
 	var before := summary_values(current_traits) if comparing else values
+	var step := 68 if report.is_empty() else 53
 	for i in values.size():
 		var decimals: int = [0,0,1,2][i]
 		var diff: float = values[i]-before[i]
-		var color := SOFT if is_zero_approx(diff) else (MINT if diff>0 else EMBER)
-		var v := String.num(values[i],decimals)+("/秒" if i==3 else "")
-		if not is_zero_approx(diff):
-			v += " ("+("+" if diff>0 else "")+String.num(diff,decimals)+")"
-		label(["生命 ","法力 ","移速 ","回能 "][i]+v,79+i*81,62,8,color)
+		vault_stat(199+step*(i+0.5),["生命上限","法力上限","移速","回能 / 秒"][i],String.num(values[i],decimals),diff,decimals,traits.burden if i==1 else 0)
 	if not report.is_empty():
-		button(REPORT, "战报  >", true)
+		vault_action(REPORT,"战报",false,Vector2.RIGHT)
 
 func shard_forms() -> Array[int]:
 	var ids: Array[int] = []
@@ -1856,27 +2037,55 @@ func draw_slot(index: int, uid: String, preview: Dictionary) -> void:
 		uid = preview.plan[index]
 	var item: Dictionary = game.profile.find_item(uid)
 	var filled := not item.is_empty()
-	var color := MINT if index == 3 else GOLD
-	var target: bool = preview.get("slot",-1)==index
-	panel(8, rect.position.y, 184, 25, (GOLD if preview.error==OK else EMBER) if target else (color if filled else LINE))
-	if target:
-		box(9,rect.position.y+2,3,21,GOLD if preview.error==OK else EMBER)
-	elif projected:
-		box(9,rect.position.y+2,3,21,MINT)
-	label(SLOT_NAMES[index], 14, rect.position.y + 16, 9, WHITE)
+	var y := rect.position.y
+	var target: bool = fitting_slot==index or preview.get("slot",-1)==index
+	if target or projected:
+		var blocked: bool = preview.get("error",OK)!=OK
+		vault_surface(rect,Color(EMBER,0.12) if blocked else VAULT_PICK)
+		vault_surface(Rect2(9,y+4,1.5,17),EMBER if blocked else MINT,1)
+	elif vault_hover(rect):
+		vault_surface(rect,VAULT_HOVER)
+	if index>0:
+		vault_rule(8,y-1.5,192)
+	label(SLOT_NAMES[index],13,y+16,9,WHITE if target else SOFT)
 	if index >= 3 and not filled:
-		label("仅限被动" if index == 4 else "空", 75, rect.position.y + 16, 9, SOFT)
+		var p := Vector2(55,y+12.5)
+		draw_set_transform(p,0,Vector2.ONE*0.25)
+		draw_circle(Vector2.ZERO,32,LINE,false,2.4,true)
+		draw_line(Vector2(-13,0),Vector2(13,0),SOFT,3.6,true)
+		draw_line(Vector2(0,-13),Vector2(0,13),SOFT,3.6,true)
+		draw_set_transform(Vector2.ZERO)
+		label("仅限被动刻印" if index==4 else "封存后局内不能更换",70,y+16,9,SOFT)
 	else:
 		if not filled:
 			item = game.seal(index)
 		var spec: Dictionary = game.Catalog.describe(item)
-		draw_emblem(spec, Vector2(61, rect.position.y + 6))
-		label(spec.name, 79, rect.position.y + 16, 9, spec.color)
-		label(game.rank_name(item) if filled else "基础", 138, rect.position.y + 16, 8, SOFT)
+		vault_seal(spec,Vector2(55,y+12.5),9)
+		label(spec.name,70,y+11,10)
+		var rare := filled and Craft.legendary(item)
+		var rank: String = game.rank_name(item) if filled else "基础"
+		center(rank+("传奇" if rare else ""),138,y+11,8,GOLD if rare else SOFT)
+		var traits: Dictionary = preview.get("traits",current_traits) if fitting_slot>=0 else current_traits
+		var line: String
+		if index==3:
+			line = "被动生效，局内不能更换" if spec.type=="passive" else "局内不能更换"
+		elif spec.type=="passive":
+			line = "被动   " + game.attribute_text(item)
+		else:
+			line = "耗法 %d    冷却 %s 秒" % [game.cast_cost(spec),String.num(spec.program.cooldown/game.cooldown_rate(traits.passives),2)]
+		label(line,70,y+22,8,SOFT)
 	if fitting_slot==index:
-		button(remove_rect(index),"取消",true)
+		vault_action(remove_rect(index),"取消",true)
 	elif filled and fitting_slot<0:
-		button(remove_rect(index), "卸下")
+		var remove := remove_rect(index)
+		center("卸下",remove.get_center().x,y+16,9,EMBER if vault_hover(remove) else SOFT)
+
+func vault_seal(spec: Dictionary, p: Vector2, radius: float) -> void:
+	draw_set_transform(p,0,Vector2.ONE*0.25)
+	draw_circle(Vector2.ZERO,radius*4,Color(spec.color,0.09),true,-1,true)
+	draw_circle(Vector2.ZERO,radius*4,Color(spec.color,0.55),false,2.2,true)
+	draw_set_transform(Vector2.ZERO)
+	center(spec.tag.left(1),p.x,p.y+3,9 if radius>=8 else 8,spec.color)
 
 func draw_emblem(spec: Dictionary, p: Vector2) -> void:
 	box(p.x, p.y, 13, 13, Color(spec.color, 0.19))
@@ -1885,80 +2094,167 @@ func draw_emblem(spec: Dictionary, p: Vector2) -> void:
 func has_item_filters() -> bool:
 	return search.text!="" or element_filter!=0 or kind_filter!=0
 
+func filter_reset_at(p: Vector2) -> bool:
+	if not has_item_filters():
+		return false
+	if visible_items().is_empty():
+		return RESET_FILTERS.has_point(p)
+	return mode==0 and selected_uid=="" and CLEAR_RESULTS.has_point(p)
+
+func warehouse_filters() -> void:
+	vault_action(FILTER,"全部元素" if element_filter==0 else filters[element_filter],element_filter!=0 or filter_open,Vector2.UP if filter_open else Vector2.DOWN)
+	vault_action(KIND,KINDS[kind_filter],kind_filter!=0,Vector2.RIGHT)
+	vault_action(SORT,SORT_NAMES[sort_by],sort_open or sort_by!=0,Vector2.UP if sort_open else Vector2.DOWN)
+	var direction := Vector2.DOWN if descending else Vector2.UP
+	var mid := ORDER.get_center()
+	var tint := MINT if vault_hover(ORDER) else WHITE
+	draw_line(mid-direction*5,mid+direction*4,tint,0.9)
+	vault_arrow(mid+direction*3,direction,tint,3.2)
+
+func warehouse_menu() -> void:
+	draw_rect(ROWS,Color(VAULT_BG,0.65))
+	var area := vault_menu_rect(sort_open)
+	var options: Array = SORT_NAMES if sort_open else filters
+	var chosen := sort_by if sort_open else element_filter
+	var columns := 1 if sort_open else 3
+	var width := area.size.x/columns
+	var height := menu_step()
+	vault_surface(area.grow(1),VAULT_RULE,4)
+	vault_surface(area,VAULT_BAR)
+	for i in options.size():
+		var start := area.position+Vector2((i%columns)*width,floorf(float(i)/columns)*height)
+		var rect := Rect2(start,Vector2(width,height))
+		if i==chosen or vault_hover(rect):
+			vault_surface(rect.grow(-1),VAULT_PICK if i==chosen else VAULT_HOVER,2)
+		if i==chosen:
+			var p := rect.position+Vector2(9,height*0.5)
+			draw_set_transform(p,0,Vector2.ONE*0.25)
+			draw_polyline(PackedVector2Array([Vector2(-12,0),Vector2(-4,8),Vector2(12,-8)]),MINT,4,true)
+			draw_set_transform(Vector2.ZERO)
+		center(options[i],rect.get_center().x,rect.get_center().y+3,9,MINT if i==chosen else WHITE)
+
+func empty_warehouse(stock: Dictionary) -> void:
+	if has_item_filters():
+		center("没有符合条件的刻印",336,143,11)
+		vault_action(RESET_FILTERS,"清除筛选",true)
+		return
+	# The three outlines use the same shape as stacked, unfilled seals.
+	draw_set_transform(Vector2(336,125),0,Vector2.ONE*0.25)
+	for i in 3:
+		var y := i*24.0
+		var points := PackedVector2Array([Vector2(-60,y),Vector2(0,y+28),Vector2(60,y)])
+		if i==0:
+			points.append(Vector2(0,-28))
+			points.append(points[0])
+		draw_polyline(points,SOFT if i==0 else VAULT_QUIET,4,true)
+	draw_set_transform(Vector2.ZERO)
+	center("还没有刻印" if stock.vault.is_empty() else "没有可分解的刻印",336,163,11)
+	if stock.vault.is_empty():
+		center("成功撤离后，带回的刻印会存入仓库。",336,181,9,SOFT)
+
+func warehouse_row(item: Dictionary, stock: Dictionary, preview: Dictionary, y: float, height: int) -> void:
+	var rect := Rect2(200,y,264,height)
+	var selected: bool = selected_uid==item.uid or (mode==3 and checked.has(item.uid))
+	var hovering := not sort_open and not filter_open and vault_hover(rect)
+	if selected or hovering:
+		vault_surface(rect.grow_individual(0,-0.5,0,-0.5),VAULT_PICK if selected else VAULT_HOVER)
+	if selected:
+		vault_surface(Rect2(201,y+4,1.5,height-8),MINT,1)
+	var spec: Dictionary = game.Catalog.describe(item)
+	var rare := Craft.legendary(item)
+	var mid := rect.get_center().y
+	var two_lines: bool = game.touch_controls and mode==0
+	var baseline := mid-3 if two_lines else mid+3
+	var size := 9 if two_lines else 8
+	vault_seal(spec,Vector2(212,mid),9 if two_lines else 7)
+	label(spec.name,225,baseline,size+1,WHITE)
+	label(game.rank_name(item)+("传奇" if rare else ""),286 if two_lines else 275,baseline,size,GOLD if rare else SOFT)
+	label("被动" if spec.type=="passive" else "主动",338 if two_lines else 312,baseline,size,SOFT)
+	var attributes: String = ""
+	if sort_by>=2:
+		var value: int = game.seal_attributes(item).get(sort_by-2,0)
+		attributes = "%s+%d" % [SORT_NAMES[sort_by],value]
+	elif mode==0:
+		attributes = game.attribute_text(item)
+	if two_lines:
+		label(attributes,225,mid+9,9,SOFT)
+		if spec.type!="passive":
+			label("耗法 %d" % game.cast_cost(spec),338,mid+9,9,SOFT)
+		if rare:
+			label(game.legend_status(item),402,mid+9,9,GOLD)
+	elif attributes!="":
+		label(attributes,339,baseline,8,SOFT)
+	var equipped: int = stock.plan.find(item.uid)
+	if mode==3:
+		if salvage_refs.has(item.uid):
+			label(reference_label(salvage_refs[item.uid]),382,baseline,8,GOLD)
+		draw_rect(Rect2(442,mid-5,10,10),MINT if selected else LINE,false,0.9,true)
+		if selected:
+			draw_polyline(PackedVector2Array([Vector2(443,mid),Vector2(446,mid+3),Vector2(451,mid-4)]),MINT,1.2,true)
+	elif mode==1 and equipped<0 and game.profile.preset_references().has(item.uid):
+		label(reference_label(game.profile.preset_references()[item.uid]),382,baseline,8,GOLD)
+	elif fitting_slot>=0 and preview.has("plan") and preview.plan.find(item.uid)!=equipped:
+		var next: int = preview.plan.find(item.uid)
+		center("将卸下" if next<0 else "换到"+SLOT_NAMES[next],430 if two_lines else 440,baseline,size,MINT)
+	else:
+		var tint := MINT if equipped>=0 else (SOFT if selected else VAULT_QUIET)
+		center("在库" if equipped<0 else SLOT_NAMES[equipped],430 if two_lines else 440,baseline,size,tint)
+
+func selected_summary(item: Dictionary, preview: Dictionary) -> void:
+	var spec: Dictionary = game.Catalog.describe(item)
+	var width := 234 if mode==0 else 269
+	var size := 9 if type.get_string_size(spec.hint,HORIZONTAL_ALIGNMENT_LEFT,-1,9).x<=width else 8
+	bounded_label(spec.hint,201,216,width,size,WHITE)
+	label(game.attribute_text(item),201,227,8,SOFT)
+	if spec.type=="passive":
+		label("被动",276,227,8,SOFT)
+	else:
+		var traits: Dictionary = preview.get("traits",current_traits) if fitting_slot>=0 else current_traits
+		label("耗法 %d" % game.cast_cost(spec),276,227,8,SOFT)
+		label("冷却 %s 秒" % String.num(spec.program.cooldown/game.cooldown_rate(traits.passives),2),319,227,8,SOFT)
+	label(game.legend_status(item),383,227,8,GOLD)
+	if mode==0:
+		vault_action(ITEM_INFO,"详情",true)
+
 func draw_warehouse(stock: Dictionary, preview := {}) -> void:
-	button(FILTER, "元素·" + filters[element_filter], element_filter != 0)
-	button(KIND, KINDS[kind_filter], kind_filter != 0)
-	button(SORT, SORT_NAMES[sort_by] + ("优先" if sort_by > 1 else "排序"), sort_open)
-	button(ORDER, "↓" if descending else "↑")
+	warehouse_filters()
 	var items := visible_items()
 	var capacity:=rows_shown()
 	var height_per_row:=row_height()
 	offset = clampi(offset, 0, maxi(0, items.size() - capacity))
 	if items.is_empty():
-		panel(200, 86, 272, 119)
-		center("没有符合条件的刻印" if not stock.vault.is_empty() else "仓库为空", 336, 146, 11, SOFT)
-		if has_item_filters():
-			button(RESET_FILTERS,"清除筛选")
-		elif stock.vault.is_empty():
-			center("撤离后入库",336,164,8,SOFT)
+		empty_warehouse(stock)
 	else:
 		for index in range(offset, mini(offset + capacity, items.size())):
-			var item: Dictionary = items[index]
-			var spec: Dictionary = game.Catalog.describe(item)
 			var y := 86 + (index - offset) * height_per_row
-			var hovering := fitting_slot>=0 and selected_uid=="" and not sort_open and not filter_open and Rect2(200,y,265,height_per_row-1).has_point(get_global_mouse_position())
-			panel(200, y, 265, height_per_row-1, GOLD if selected_uid == item.uid else (MINT if hovering else LINE))
-			y+=floori((height_per_row-20)*.5)
-			draw_emblem(spec, Vector2(206, y + 3))
-			label(spec.name, 225, y + 13, 9, spec.color)
-			label(game.rank_name(item) + ("传" if Craft.legendary(item) else ""), 272, y + 13, 8, GOLD if Craft.legendary(item) else WHITE)
-			label("被动" if spec.type == "passive" else "主动", 306, y + 13, 8, SOFT)
-			if sort_by >= 2:
-				var value: int = game.seal_attributes(item).get(sort_by-2,0)
-				label("%s+%d" % [SORT_NAMES[sort_by],value], 334, y+13, 8, MINT if value else SOFT)
-			var equipped: int = stock.plan.find(item.uid)
-			if mode == 3:
-				if salvage_refs.has(item.uid):
-					label(reference_label(salvage_refs[item.uid]),382,y+13,8,GOLD)
-				draw_rect(Rect2(442,y+4,10,10), MINT if checked.has(item.uid) else LINE, false)
-				if checked.has(item.uid):
-					draw_polyline(PackedVector2Array([Vector2(443,y+9),Vector2(446,y+12),Vector2(451,y+5)]), MINT)
-			elif mode==1 and equipped<0 and game.profile.preset_references().has(item.uid):
-				label(reference_label(game.profile.preset_references()[item.uid]),382,y+13,8,GOLD)
-			elif fitting_slot>=0 and preview.has("plan") and preview.plan.find(item.uid)!=equipped:
-				var next: int = preview.plan.find(item.uid)
-				label("拟入库" if next<0 else "拟入"+SLOT_NAMES[next],382,y+13,8,GOLD)
-			else:
-				label("在库" if equipped < 0 else SLOT_NAMES[equipped], 382, y + 13, 8, SOFT if equipped < 0 else MINT)
+			if index>offset:
+				vault_rule(201,y,464)
+			warehouse_row(items[index],stock,preview,y,height_per_row)
 		if items.size() > capacity:
-			box(468, ROWS.position.y, 3, ROWS.size.y, INK)
+			vault_surface(Rect2(468,ROWS.position.y,3,ROWS.size.y),VAULT_RULE,1)
 			var height := maxf(8.0, ROWS.size.y * capacity / items.size())
 			var scroll := (ROWS.size.y - height) * offset / (items.size() - capacity)
-			box(468, ROWS.position.y + scroll, 3, height, GOLD)
-	var item: Dictionary = game.profile.find_item(selected_uid)
-	if not item.is_empty():
-		var spec: Dictionary = game.Catalog.describe(item)
-		bounded_label(spec.hint,201,216,200 if Craft.legendary(item) else 266,9,spec.color)
-		label(game.attribute_text(item) + ("   被动" if spec.type == "passive" else "   消耗 %d" % game.cast_cost(spec)), 201, 228, 8, SOFT)
-		var wear: String = game.legend_status(item)
-		if not wear.is_empty():
-			label(wear, 408, 216, 8, GOLD)
-	if filter_open:
-		panel(FILTER_MENU.position.x, FILTER_MENU.position.y, FILTER_MENU.size.x, FILTER_MENU.size.y, MINT)
-		for i in filters.size():
-			button(Rect2(FILTER_MENU.position.x + (i % 3) * 50, FILTER_MENU.position.y + floori(i / 3.0) * 15, 49, 15), filters[i], element_filter == i)
-	if sort_open:
-		for i in SORT_NAMES.size():
-			button(Rect2(SORT_MENU.position+Vector2(0,i*15),Vector2(88,15)),SORT_NAMES[i],sort_by == i)
+			vault_surface(Rect2(468,ROWS.position.y+scroll,3,height),SOFT,1)
+	if filter_open or sort_open:
+		warehouse_menu()
+	else:
+		var item: Dictionary = game.profile.find_item(selected_uid)
+		if not item.is_empty():
+			selected_summary(item,preview)
+		elif mode==0 and not items.is_empty() and has_item_filters():
+			label("符合条件  %d 枚" % items.size(),202,222,9,SOFT)
+			vault_action(CLEAR_RESULTS,"清除筛选",true)
 	if game.touch_lists.region=="drag_vault":
 		var pos:Vector2=game.touch_lists.last
 		var slot:=target_slot(pos)
 		var spec:=Catalog.describe(game.touch_lists.loot)
 		if slot>=0:
-			draw_rect(slot_at(slot),MINT if mode==1 or slot!=4 or spec.type=="passive" else EMBER,false,2)
+			var accent := MINT if mode==1 or slot!=4 or spec.type=="passive" else EMBER
+			vault_surface(slot_at(slot),Color(accent,0.18))
+			vault_surface(Rect2(slot_at(slot).position,Vector2(2,25)),accent,1)
 		var badge:=(pos-Vector2(32,34)).clamp(Vector2(2,2),Vector2(407,245))
-		panel(badge.x,badge.y,70,20,spec.color)
-		center(spec.name,badge.x+35,badge.y+14,10,spec.color)
+		vault_surface(Rect2(badge,Vector2(70,20)),VAULT_PICK,4)
+		center(spec.name,badge.x+35,badge.y+14,10,WHITE)
 
 func report_lists(report: Dictionary) -> Array:
 	return [report.fresh,report.returned + report.lost] if report.outcome == "escaped" else [report.lost,report.get("worn",[])]

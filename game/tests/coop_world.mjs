@@ -66,13 +66,21 @@ console.log('All nine map/difficulty variants: control, boss dodge, wall replace
   const room=new Expedition(maps[0][0],[['a',[skill]],['b',[]]],(_,m)=>log.push(m),()=>{},0);
   const a=room.players.get('a');
   room.swords=Array.from({length:24},(_,i)=>({p:[a.p[0]+24-i,a.p[1]],until:20000}));
-  const cast=(stock,mana,focus)=>room.act('a',{t:'sword',op:'sword_dragon',p:a.p,power:1,uid:'muster',slot:0,stock,mana,focus},200);
+  const cast=(stock,mana,focus)=>room.act('a',{t:'sword',op:'sword_dragon',p:a.p,power:1,uid:'muster',slot:0,stock,mana,focus,moveSpeed:160},200);
   cast(22,65,0);assert.equal(room.swords.length,24);assert.ok(log.at(-1).error);
   cast(24,65,0);assert.equal(room.swords.length,15);assert.equal(a.blades.size,9);
   assert.equal(log.find(m=>m.t==='recall').points[0][0],a.p[0]+1,'Muster takes nearby planted swords first');
   a.dragon=0;cast(15,61.75,1);
   assert.equal(room.swords.length,0);assert.equal(a.blades.size,30);
   assert.equal(log.filter(m=>m.t==='recall').at(-1).fresh,15);
+  assert.equal(log.find(m=>m.t==='recall').moveSpeed,160,'Initial caster pace reaches teammates');
+  const aim=[a.p[0]+70,a.p[1]];
+  for(const [now,speed] of [[250,256.5],[500,135],[750,undefined],[1000,Infinity]]){
+    room.act('a',{t:'move',p:a.p,aim,moveSpeed:speed},now);
+    room.tick(.15,now+150);
+    const row=log.findLast(m=>m.t==='state').team.find(p=>p[0]==='a');
+    assert.deepEqual(row[3],Number.isFinite(speed)?[...aim,speed]:aim,'Speed changes follow caster aim; legacy aim still works');
+  }
 }
 
 {

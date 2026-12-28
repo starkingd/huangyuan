@@ -10,9 +10,32 @@ func check_client() -> void:
 		push_error("Unexpected offline entry or save directory")
 		quit(1)
 		return
+	var capture:="--paper-capture" in OS.get_cmdline_user_args()
+	if capture and OS.get_user_data_dir().contains("elemental-role-qa-"):
+		var temporary:=ConfigFile.new()
+		temporary.set_value("controls","fullscreen",false)
+		temporary.set_value("controls","lock_mouse",false)
+		temporary.set_value("mix","music_enabled",false)
+		temporary.set_value("display","paper",false)
+		if temporary.save("user://logistics.cfg.audio")!=OK:
+			quit(11)
+			return
 	var roles=load(entry).instantiate()
 	root.add_child(roles)
 	await process_frame
+	for name in ["home","study","moss","dune","frost","siege","lord","flight"]:
+		var music=load("res://music/ink/%s.ogg"%name)
+		if not music is AudioStreamOggVorbis or not music.loop or music.get_length()<32:
+			push_error("Missing score: "+name)
+			quit(9)
+			return
+	print("Verified 8 looping Oggs in the export")
+	if capture:
+		for i in 8:await RenderingServer.frame_post_draw
+		var pic:Image=root.get_texture().get_image()
+		if roles.figure==null or not roles.figure.cache.has("visage") or pic.save_png(OS.get_executable_path().get_base_dir().path_join("roles-packaged.png"))!=OK:
+			quit(10)
+			return
 	if DisplayServer.get_name()!="headless" and DisplayServer.get_screen_count()>1:
 		print("Game display: ",root.current_screen," ",DisplayServer.screen_get_size(root.current_screen))
 		if root.current_screen==DisplayServer.get_primary_screen():
@@ -29,6 +52,14 @@ func check_client() -> void:
 	if FileAccess.file_exists(temp):
 		quit(3)
 		return
+	if capture:
+		var cfg:=ConfigFile.new()
+		cfg.set_value("controls","fullscreen",false)
+		cfg.set_value("controls","lock_mouse",false)
+		cfg.set_value("mix","music_enabled",false)
+		if cfg.save(temp+".audio")!=OK:
+			quit(7)
+			return
 	g.profile_path=temp
 	root.add_child(g)
 	await process_frame
@@ -53,6 +84,18 @@ func check_client() -> void:
 	var reserved:bool=saved.load(temp)==OK and not saved.get_value("logistics","state",{}).get("pending",{}).is_empty()
 	print("Battle: ",launched," direct map: ",overhead," local save: ",reserved," FPS compiled: ",FileAccess.file_exists("res://first_person.gdc"))
 	var ok:bool=launched and overhead and reserved and not FileAccess.file_exists("res://first_person.gdc")
+	if capture and ok:
+		for i in 70:await RenderingServer.frame_post_draw
+		var stage=g.art.stage
+		if stage==null or stage.paper==null or not stage.cache.has("foldgate") or not stage.cache.has("longhair") or not stage.cache.has("wickstand"):
+			ok=false
+		else:
+			var card:Image=stage.get_texture().get_image()
+			var silhouettes:Image=stage.paper.shadows.get_texture().get_image()
+			var frame:Image=root.get_texture().get_image()
+			var file:=OS.get_executable_path().get_base_dir().path_join("paper-release.png")
+			ok=card.get_used_rect().has_area() and (not stage.high_detail or silhouettes.get_used_rect().has_area()) and frame.save_png(file)==OK
+			print("Packaged paper stage: ",card.get_size()," shadows: ",silhouettes.get_size()," rendered: ",ok)
 	g.queue_free()
 	# Let the audio mixer release the final playback after the scene is freed.
 	await create_timer(.2).timeout

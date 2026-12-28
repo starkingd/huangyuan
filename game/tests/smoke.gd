@@ -16,6 +16,14 @@ func run() -> void:
 	var field = load("res://main.tscn").instantiate()
 	var save_path := "user://smoke-logistics-%d.cfg" % OS.get_process_id()
 	field.profile_path = save_path
+	if "--sword-preview" in OS.get_cmdline_user_args():
+		var cfg:=ConfigFile.new()
+		cfg.set_value("controls","fullscreen",false)
+		cfg.set_value("controls","lock_mouse",false)
+		cfg.set_value("mix","music_enabled",false)
+		if cfg.save(save_path+".audio")!=OK:
+			quit(2)
+			return
 	root.add_child(field)
 	await process_frame
 	field.set_process(false)
@@ -28,6 +36,8 @@ func run() -> void:
 	if "--sword-preview" in OS.get_cmdline_user_args():
 		await capture_swords(field)
 		field.free()
+		await create_timer(.2).timeout
+		DirAccess.remove_absolute(save_path+".audio")
 		DirAccess.remove_absolute(save_path)
 		quit(int(failures>0))
 		return
@@ -5245,8 +5255,45 @@ func check_dragon_muster(field:Node,path:String) -> void:
 	field.energy=61.75
 	field.casts[0]=0
 	check(field.cast(0,aim,{},1) and field.energy==0 and field.swords.dragons[""].count==30 and field.swords.planted.is_empty(),"Full charge spends the remaining mana; 15 recalled and 15 forged, no fractional extra sword")
+	var saved:Dictionary=field.profile.data.duplicate(true)
+	field.attributes[0]=10
+	field.passive_totals.move=1
+	var pace:float=(field.MOVE_SPEED+20)*1.12
+	check_dragon_step(field,"",pace,"Agility and passive movement bonuses")
+	field.profile.data.manual="metal.quill"
+	field.profile.data.manual_paths={"metal.quill":["breath","stride",""]}
+	pace*=1.05*1.06
+	check_dragon_step(field,"",pace,"Manual pace and trained stride")
+	field.slots[2]=field.seal(8)
+	field.energy=100
+	check(field.cast(2,aim),"Cast the wind dash after releasing the dragon")
+	check_dragon_step(field,"",pace*2.2,"Sprint starts while the same dragon is airborne")
+	field.waypoints.clear()
+	field.advance_movement(field.sprint_left)
+	check_dragon_step(field,"",pace,"Sprint expires with the caster standing still")
+	field.floods.append({"briar":true,"r":45.0,"p":field.player})
+	check_dragon_step(field,"",pace*.55,"Briar slowdown")
+	field.floods.clear()
+	field.profile.data=saved
+	field.refresh_traits()
+	field.swords.dragons.clear()
+	field.coop.active=true
+	field.coop.receive({"t":"recall","owner":"peer","from":[350,520],"p":[430,520],"power":1.,"points":[],"moveSpeed":160.})
+	check_dragon_step(field,"peer",160.,"Remote dragon inherits the caster's speed at summon")
+	field.coop.receive({"t":"state","left":270.,"team":[["peer",350,520,[430,520,200.]]],"foes":[]})
+	check_dragon_step(field,"peer",200.,"Remote speed updates independently of the spectator")
+	field.coop.active=false
+	field.coop.teammates.clear()
+	field.coop.ally_pose.clear()
 	field.finish("escaped")
 	DirAccess.remove_absolute(path)
+
+func check_dragon_step(field:Node,owner:String,pace:float,note:String) -> void:
+	var dragon=field.swords.dragons[owner]
+	var head:Vector2=dragon.spine[0]
+	field.swords.tick(field,.05)
+	var actual:=head.distance_to(dragon.spine[0])/.05
+	check(absf(actual-pace*1.2)<.003,"%s: expected %.3f, got %.3f"%[note,pace*1.2,actual])
 
 func capture_swords(field:Node) -> void:
 	field.deploy()
@@ -5262,21 +5309,28 @@ func capture_swords(field:Node) -> void:
 	for sword in field.swords.planted:sword.age=1.0
 	field.slots[0]=field.seal(6)
 	field.slots[0].rank=9
+	field.slots[2]=field.seal(8)
+	field.refresh_traits()
 	field.selected=0
 	field.armed_item=field.slots[0]
 	field.aim_started=field.clock-1.0
-	for i in 2:
+	var shots:=["sword-charge","white-longswords","sword-sprint"]
+	for i in shots.size():
 		if i==1:
 			check(field.cast(0,aim,{},0.5),"Release the charged formation shown in the proof")
 			field.armed_item={}
 			var dragon=field.swords.dragons[""]
-			for j in 46:dragon.advance(1.0/60,field.player,[],func(_e,d,_id):return d,field.MOVE_SPEED)
+			for j in 46:dragon.advance(1.0/60,field.player,[],func(_e,d,_id):return d,field.movement_speed())
+		elif i==2:
+			check(field.cast(2,aim),"Activate the speed boost with the same dragon in flight")
+			field.swords.tick(field,.05)
+		field.art.refresh_stage()
 		field.hud.queue_redraw()
 		field.art.queue_redraw()
 		await process_frame
 		await RenderingServer.frame_post_draw
 		var shot:=root.get_texture().get_image()
-		check(shot.save_png("res://build/"+("sword-charge" if i==0 else "white-longswords")+".png")==OK,"Captured actual sword renderer")
+		check(shot.save_png("res://build/"+shots[i]+".png")==OK,"Captured actual sword renderer")
 
 func check_fire_loadout(field:Node,path:String) -> void:
 	field.profile=Save.new(path,field.BLUEPRINTS.size())

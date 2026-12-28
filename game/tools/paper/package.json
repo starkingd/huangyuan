@@ -1,0 +1,7 @@
+{
+  "name": "huangyuan-paper-workshop",
+  "private": true,
+  "type": "module",
+  "scripts": { "bake": "node cutouts.mjs", "hero": "node wayfarer.mjs" },
+  "devDependencies": { "three": "0.180.0" }
+}

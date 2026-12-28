@@ -12,3 +12,4 @@ node_modules/
 *.cfg
 !export_presets.cfg
 !game/demo/full_unlock.cfg
+!game/tests/deploy_design.cfg

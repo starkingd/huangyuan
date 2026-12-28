@@ -18,6 +18,7 @@ const pick = a => a[Math.floor(Math.random()*a.length)];
 const distance = (a,b) => Math.hypot(a[0]-b[0],a[1]-b[1]);
 const near = (a,b,r) => distance(a,b)<=r;
 const validPos = p => Array.isArray(p) && p.length===2 && p.every(Number.isFinite);
+const validMoveSpeed = speed => Number.isFinite(speed) && speed>0 && speed<=4096;
 const carries = (p,id,rank) => {
   const fits=s=>s?.id===id&&(s.rank??1)===rank;
   return fits(p.sealed)||[...p.bag.values()].some(e=>fits(e.item));
@@ -85,6 +86,7 @@ export class Expedition {
       a.p=m.p; a.nextMove=now;
       if(m.water)reportWater(this,a,m.water,now);
       a.aim=validPos(m.aim)&&a.dragon>now?m.aim:null;
+      if(a.aim && validMoveSpeed(m.moveSpeed))a.aim=[...a.aim,m.moveSpeed];
       a.lift=Number.isInteger(m.lift)?Math.max(0,Math.min(10,m.lift)):0;
       a.wings=a.lift>0&&m.wings===true;
       a.shade=!a.lift&&Number.isInteger(m.shade)&&Math.abs(m.shade)<=180?m.shade:null;
@@ -348,7 +350,9 @@ export class Expedition {
         const blades=this.swords.splice(0,take),points=blades.map(s=>s.p);
         a.dragon=now+10000;
         a.blades=new Set(Array.from({length:fresh+take},(_,i)=>i));
-        this.all({t:'recall',owner:name,from:a.p,p:m.p,power,points,fresh,...(blades.every(s=>s.id>0)?{ids:blades.map(s=>s.id)}:{})});
+        this.all({t:'recall',owner:name,from:a.p,p:m.p,power,points,fresh,
+          ...(validMoveSpeed(m.moveSpeed)?{moveSpeed:m.moveSpeed}:{}),
+          ...(blades.every(s=>s.id>0)?{ids:blades.map(s=>s.id)}:{})});
         if(m.uid!==undefined)reply('');
       }else{
         if(now<(a.sowAt||0) || this.swords.length>240)return;

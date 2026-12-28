@@ -395,7 +395,7 @@ static func lines(item: Dictionary, strength: int, affinity := 1.0, general := 1
 		result.append("蓄力 2 秒可用尽当前法力。条上刻线是全图留剑收齐的时刻；过线后加的是新剑。松手前取消不扣费，蓄满会烧尽不足再铸一把的余量。")
 		result.append("每剑 %.0f × (1 + 力量 × 2.5%%)%s = %.2f 伤害（减伤前）。"%[rules.DAMAGE,factors,rules.DAMAGE*rate])
 		result.append("每剑一旦造成伤害立即破碎，未造成伤害不消耗。全部破碎即收招。地上的留剑不受此规则影响。")
-		result.append("剩 1 剑时以裸移速的 200%% 飞行，%d 剑及以上为 80%%，中间线性变化。不计敏捷、功法、加速和减速。"%rules.HEAVY_COUNT)
+		result.append("剑龙飞行速度始终是你当前移速的 %.1f 倍。敏捷、功法和技能加成都算在内。你加速或减速，剑龙也会跟着变；停步时它照常飞行。"%rules.SPEED_RATIO)
 	elif spec.type=="sword_rain":
 		var rules:=preload("res://sword_field.gd")
 		result[0]="24 把剑依次落在半径 96 的区域，留场 15 秒。落地时剑尖 12 范围碰到敌人身体即命中；之后只在身体贴近剑尖 3 范围时造成触碰伤害。"

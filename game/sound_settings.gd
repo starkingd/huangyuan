@@ -11,7 +11,8 @@ var saved_phone_modes := [true,true,true,true]
 const CHOICES := [["快捷释放","常规释放"],["自由鼠标","锁定鼠标"],["窗口","全屏"],["关闭","开启"]]
 const SAMPLE := Rect2(112,214,50,20)
 const EXIT := Rect2(165,214,56,20)
-const ROLES := Rect2(235,21,67,20)
+const STYLE := Rect2(167,21,100,20)
+const ROLES := Rect2(282,21,78,20)
 const STAY := Rect2(139,145,92,22)
 const QUIT := Rect2(247,145,92,22)
 var quit_prompt := false
@@ -25,6 +26,9 @@ var error_note := false
 var path := ""
 var enabled := true
 var saved_enabled := true
+var detail_mode := true
+var saved_detail := true
+var _needs_detail_key := false
 var controls := [false,true,true]
 var saved_controls := [false,true,true]
 var resume_raid := false
@@ -34,10 +38,16 @@ func setup(file: String) -> void:
 	committed = [100,100]
 	saved_controls = [game.profile.data.get("normal_cast",false),game.profile.data.get("lock_mouse",true),true]
 	saved_enabled = game.profile.data.get("music_enabled",true)
+	saved_detail = true
+	_needs_detail_key = false
 	var loaded_modes: Variant = null
 	saved_phone_modes = [true,true,true,true]
 	var config := ConfigFile.new()
 	if FileAccess.file_exists(path) and config.load(path)==OK:
+		var detail: Variant = config.get_value("display","high_detail",true)
+		_needs_detail_key = not config.has_section_key("display","high_detail") or not (detail is bool)
+		if detail is bool:
+			saved_detail = detail
 		saved_enabled = config.get_value("mix","music_enabled",saved_enabled)==true
 		for i in BUSES.size():
 			var value: Variant = config.get_value("mix",BUSES[i],100)
@@ -59,6 +69,7 @@ func setup(file: String) -> void:
 
 func restore() -> void:
 	enabled = saved_enabled
+	detail_mode = saved_detail
 	controls = saved_controls.duplicate()
 	slot_modes = saved_modes.duplicate()
 	phone_modes = saved_phone_modes.duplicate()
@@ -85,8 +96,9 @@ func open() -> void:
 
 func close(save: bool) -> void:
 	dragging = false
-	if save and (levels!=committed or enabled!=saved_enabled or controls!=saved_controls or slot_modes!=saved_modes or phone_modes!=saved_phone_modes):
+	if save and (_needs_detail_key or levels!=committed or enabled!=saved_enabled or controls!=saved_controls or slot_modes!=saved_modes or phone_modes!=saved_phone_modes or detail_mode!=saved_detail):
 		var config := ConfigFile.new()
+		config.set_value("display","high_detail",detail_mode)
 		config.set_value("mix","music_enabled",enabled)
 		config.set_value("controls","slot_modes",slot_modes)
 		config.set_value("controls","phone_modes",phone_modes)
@@ -100,6 +112,8 @@ func close(save: bool) -> void:
 			return
 		committed = levels.duplicate()
 		saved_enabled = enabled
+		saved_detail = detail_mode
+		_needs_detail_key = false
 		saved_controls = controls.duplicate()
 		saved_modes = slot_modes.duplicate()
 		saved_phone_modes = phone_modes.duplicate()
@@ -152,11 +166,13 @@ func keypress(key: Key) -> void:
 		KEY_ESCAPE: close(false)
 		KEY_ENTER,KEY_KP_ENTER: close(true)
 		KEY_F11: controls[2] = not controls[2]
-		KEY_TAB,KEY_UP,KEY_DOWN: selected = posmod(selected+(-1 if key==KEY_UP else 1),6)
+		KEY_TAB,KEY_UP,KEY_DOWN: selected = posmod(selected+(-1 if key==KEY_UP else 1),7)
 		KEY_LEFT,KEY_RIGHT:
 			if selected<2:
 				levels[selected] = clampi(levels[selected]+(5 if key==KEY_RIGHT else -5),0,100)
 				apply_level(selected)
+			elif selected==6:
+				detail_mode = key==KEY_RIGHT
 			elif selected==5:
 				enabled = key==KEY_RIGHT
 			elif selected==2:
@@ -182,6 +198,11 @@ func pointer(p: Vector2, down: bool) -> void:
 		if dragging:
 			slide(p.x)
 			dragging = false
+		return
+	if STYLE.has_point(p):
+		selected = 6
+		detail_mode = p.x>=STYLE.get_center().x
+		queue_redraw()
 		return
 	for i in 4:
 		if cast_button(i).has_point(p):
@@ -234,63 +255,88 @@ func pointer(p: Vector2, down: bool) -> void:
 			quit_prompt = true
 		queue_redraw()
 
+func _setting_pair(rect: Rect2, choices: Array, active: int, focus: bool) -> void:
+	_matte(rect,Color("#152c27"))
+	var half := rect.size.x/2
+	for i in 2:
+		var option := Rect2(rect.position+Vector2(i*half,0),Vector2(half,rect.size.y))
+		var mid := option.get_center()
+		if i==active:
+			_matte(option.grow(-0.8),_SELECTED,2)
+			var tick := Vector2(option.position.x+9,mid.y)
+			_stroke([tick+Vector2(-2.5,0),tick+Vector2(-0.8,1.8),tick+Vector2(2.8,-2.2)],MINT,1.15)
+		_hud_center(choices[i],mid.x+(4 if i==active else 0),roundf(mid.y+3.5),9,MINT if i==active else SOFT)
+	if focus and not game.touch_controls:
+		var edge := rect.position+Vector2(-3,rect.size.y/2)
+		_stroke([edge-Vector2(0,4),edge+Vector2(0,4)],MINT,1.1)
+
+func _input(event: InputEvent) -> void:
+	if visible and not game.touch_controls and event is InputEventMouseMotion:
+		queue_redraw()
+
 func _draw() -> void:
-	box(0,0,480,270,Color(INK,0.84))
+	_prepare_hud_text()
+	box(0,0,480,270,Color("#04110fb3"))
 	if quit_prompt:
-		panel(112,86,256,98,EMBER)
-		center("退出游戏？",240,110,16,WHITE)
-		center("已入库物品保留，未保存的设置将舍弃。",240,131,9,SOFT)
-		end_button(STAY,"返回设置",MINT)
-		end_button(QUIT,"退出游戏",EMBER)
+		_matte(Rect2(112,86,256,98),Color("#0d211d"))
+		_hud_center("退出游戏？",240,110,16,WHITE)
+		_hud_center("已入库的物品会保留，未保存的设置会丢失。",240,131,9,SOFT)
+		_hud_action(STAY,"返回设置",WHITE,true)
+		_hud_action(QUIT,"退出游戏",EMBER)
 		return
-	panel(101,13,278,236,GOLD)
-	label("设置",120,36,15,GOLD)
+	_matte(Rect2(101,10,268,234),Color("#0d211d"))
+	_hud_label("设置",111,36,13,WHITE)
+	_hud_label("画质",144,35,9,SOFT)
+	_setting_pair(STYLE,["流畅","高清"],int(detail_mode),selected==6)
 	if game.state=="logistics" and game.profile.data.pending.is_empty() and not error_note:
 		if not OS.has_feature("bili_toy"):
-			end_button(ROLES,"切换角色",MINT)
+			_hud_action(ROLES,"切换角色",MINT)
 		elif game.profile.cloud==null:
-			label("本机存档",246,36,10,SOFT)
+			_hud_center("本机存档",ROLES.get_center().x,36,10,SOFT)
 		else:
 			var status:String=game.profile.cloud.status
 			var failed:=status in ["同步失败","进度冲突","云空间不足"]
-			end_button(ROLES,"重试同步" if status=="同步失败" else status,EMBER if failed else MINT)
+			_hud_action(ROLES,"重试同步" if status=="同步失败" else status,EMBER if failed else MINT)
 	if game.touch_controls:
-		label("常规：按住滑动瞄准，松手施放",120,105,10,WHITE)
-		label("快捷：触碰时沿角色朝向施放",120,121,10,SOFT)
+		_hud_label("快捷",118,104,9,SOFT)
+		_hud_label("点按向前施放，蓄力技能仍需按住",150,104,9,WHITE)
+		_hud_label("常规",118,121,9,SOFT)
+		_hud_label("按住滑动瞄准，松手施放",150,121,9,WHITE)
 	var modes := phone_modes if game.touch_controls else slot_modes
 	for i in 4:
 		var rect := cast_button(i)
-		panel(rect.position.x,rect.position.y,rect.size.x,rect.size.y,GOLD if modes[i] else MINT)
-		center(("一二三封"[i] if game.touch_controls else "QWER"[i])+(" 常规" if modes[i] else " 快捷"),rect.get_center().x,rect.position.y+13,9)
-	label("声音",120,138,8,SOFT)
-	box(120,131,230,1,LINE)
-	box(120,206,230,1,LINE)
+		_matte(rect,_CONTROL)
+		_hud_center("一二三封"[i] if game.touch_controls else "QWER"[i],rect.position.x+12,81,9,MINT)
+		_hud_center("常规" if modes[i] else "快捷",rect.position.x+36,81,9,WHITE)
+	for y in [136,206]:
+		draw_line(Vector2(118,y),Vector2(350,y),Color(LINE,0.7),0.6,true)
 	if error_note:
-		label("保存失败，可重试",262,35,9,EMBER)
+		_hud_label("保存失败，请重试",281,35,9,EMBER)
 	for i in SWITCHES.size():
 		if game.touch_controls and i not in [0,3]:
 			continue
 		var rect: Rect2 = SWITCHES[i]
-		label("全部刻印槽" if game.touch_controls and i==0 else ["全部施法键","战局鼠标","显示模式","背景音乐"][i],120,rect.position.y+13,9,WHITE)
-		var on: bool = enabled if i==3 else controls[i]
-		for j in 2:
-			var x := rect.position.x+j*67
-			var active: bool = on==(j==1)
-			if i==0:
-				active = modes.count(j==1)==4
-			panel(x,rect.position.y,66,18,(GOLD if selected==i+2 else MINT) if active else LINE)
-			center(CHOICES[i][j],x+33,rect.position.y+13,9,MINT if active else SOFT)
+		var caption: String = ["全部技能槽" if game.touch_controls else "全部施法键","战局鼠标","显示模式","背景音乐"][i]
+		var active := int(enabled if i==3 else controls[i])
+		if i==0:
+			active = int(modes[0]) if modes.count(modes[0])==4 else -1
+			if active<0:
+				_hud_label("自定义",171,60,8,SOFT)
+		_hud_label(caption,118,rect.position.y+12,9,WHITE)
+		_setting_pair(rect,CHOICES[i],active,selected==i+2)
 	for i in 2:
 		var rect: Rect2 = ROWS[i]
 		var y := rect.get_center().y
 		var x := rect.position.x
-		var filled := roundf(rect.size.x*levels[i]/100.0)
-		label("音乐音量" if i==0 else "音效音量",120,y+3,9,WHITE)
-		box(x,y-2,rect.size.x,4,LINE)
-		box(x,y-2,filled,4,MINT)
-		box(x+filled-2,y-5,5,10,GOLD if selected==i else WHITE)
-		label("%d%%"%levels[i],322,y+3,9,WHITE)
-	for btn in [[SAMPLE,"试听"],[EXIT,"退出游戏"],[CANCEL,"取消"],[SAVE,"保存"]]:
-		var rect: Rect2 = btn[0]
-		panel(rect.position.x,rect.position.y,rect.size.x,rect.size.y,MINT if rect==SAVE else (EMBER if rect==EXIT else LINE))
-		center(btn[1],rect.get_center().x,rect.position.y+13,9)
+		var ratio: float = levels[i]/100.0
+		var thumb := Vector2(x+rect.size.x*ratio,y)
+		_hud_label("音乐音量" if i==0 else "音效音量",118,y+3.5,9,WHITE)
+		_track(Rect2(x,y-1.5,rect.size.x,3),ratio,MINT)
+		if selected==i:
+			_ring(thumb,5.6,MINT,0.8)
+		_disc(thumb,3.6,WHITE)
+		_right_text("%d%%"%levels[i],347,y+3.5,9,WHITE)
+	_hud_action(SAMPLE,"试听音效")
+	_hud_action(EXIT,"退出游戏",EMBER)
+	_hud_action(CANCEL,"取消")
+	_hud_action(SAVE,"保存",WHITE,true)

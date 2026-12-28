@@ -5,6 +5,7 @@ const FoeContact = preload("res://foe_contact.gd")
 var basic:=preload("res://basic_attack.gd").new()
 const Sound = preload("res://seal_audio.gd")
 const Hud = preload("res://hud.gd")
+const Coop = preload("res://coop.gd")
 const Logistics = preload("res://logistics.gd")
 const LogisticsSave = preload("res://logistics_save.gd")
 const RaidInventory = preload("res://raid_inventory.gd")
@@ -303,11 +304,11 @@ var coal_sequence:=0
 var particles: Array[Dictionary] = []
 var arcs: Array[Dictionary] = []
 var interact: Dictionary = {}
-var terrain: ImageTexture
+var paper_terrain: ImageTexture
 var audio_players: Dictionary = {}
 var music := preload("res://music_director.gd").new()
 var mix_panel := preload("res://sound_settings.gd").new()
-var coop := preload("res://coop.gd").new()
+var coop: Coop
 var swords := preload("res://sword_field.gd").new()
 var void_ball:=preload("res://void_spirit.gd").new()
 
@@ -339,6 +340,7 @@ func _ready() -> void:
 		if profile.error!=OK:
 			reject_profile(role,"存档无法载入，原文件未修改。" if FileAccess.file_exists(profile_path) else "未能创建角色，请检查安装文件和可用空间。")
 			return
+	coop = Coop.new()
 	get_window().focus_entered.connect(sync_mouse_mode)
 	get_window().focus_exited.connect(release_mouse)
 	art = Art.new()
@@ -436,30 +438,26 @@ func road_distance(p: Vector2) -> float:
 func bake_map() -> void:
 	var biome: Dictionary = Maps.BIOMES[active_map]
 	rng.seed = biome.seed
-	var terrain_image := Image.create(int(MAP.x), ceili(MAP.y * FLAT.y), false, Image.FORMAT_RGB8)
-	terrain_image.fill(Color("#1a302d"))
+	var contours := Image.create(ceili(MAP.x/4), ceili(MAP.y*FLAT.y/4), false, Image.FORMAT_RG8)
 	var noise := FastNoiseLite.new()
 	noise.seed = 731 + active_map
 	noise.frequency = 0.024
-	var colors: Array = biome.ground
-	var roads: Array = biome.road
 	for y in range(0, int(MAP.y * FLAT.y), 4):
 		for x in range(0, int(MAP.x), 4):
 			var pos := Vector2(x, y / FLAT.y)
 			var v := noise.get_noise_2d(pos.x, pos.y)
 			var d := road_distance(pos)
-			var c: Color = colors[clampi(floori((v + 0.68) * 3.0), 0, 3)]
 			for camp in CAMPS:
 				d = minf(d, pos.distance_to(camp) - 24.0)
+			contours.set_pixel(x>>2,y>>2,Color(clampf(.5+(d-12-v*11)/56.,0,1),.5+v*.49,0))
+			# Preserve the map seed sequence used for solid obstacles and shared prop IDs.
 			if d < 12.0 + v * 11.0:
-				c = roads[rng.randi_range(0, 2)]
-			if rng.randf() < 0.15:
-				c = c.lightened(0.045)
-			terrain_image.fill_rect(Rect2i(x, y, 4, 4), c)
+				rng.randi_range(0, 2)
+			rng.randf()
 			if rng.randf() < 0.075:
-				var mark := c.lightened(0.11) if rng.randf() > 0.35 else c.darkened(0.28)
-				terrain_image.fill_rect(Rect2i(x + 1, y + 1, rng.randi_range(1, 3), 1), mark)
-	terrain = ImageTexture.create_from_image(terrain_image)
+				rng.randf()
+				rng.randi_range(1, 3)
+	paper_terrain = ImageTexture.create_from_image(contours)
 	var solid_count := 0
 	for i in range(440):
 		var p := Vector2(rng.randf_range(13, MAP.x - 13), rng.randf_range(17, MAP.y - 13))
@@ -698,6 +696,7 @@ func start_round(prepared: Array[Dictionary], protected: Dictionary, passive_ite
 		pinned_gate = map_objective.gate
 	elif map_objective.has("camp"):
 		pinned_site = chests[map_objective.camp]
+	art.round_started = clock
 	state = "play"
 	say("%s · %s · 五分钟内撤离" % [Maps.NAMES[active_map],Maps.DIFFICULTIES[raid_difficulty].name], 4.0)
 
@@ -775,8 +774,9 @@ func cast_pointer(pointer: Vector2, item: Dictionary) -> Vector2:
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and not event.pressed:
-		basic.held=false
-		if basic.repeating:basic.cancel(self)
+		basic.release_button(self)
+	if event is InputEventKey and event.physical_keycode==KEY_A and not event.pressed:
+		basic.key_down=false
 	var is_touch:=event is InputEventScreenTouch or event is InputEventScreenDrag
 	if is_touch and browser_touch_active and event.device!=TOUCH_POINTER and state in ["logistics","play"] and not mix_panel.visible:return
 	var finger:=contact_id(event) if is_touch else -1
@@ -810,6 +810,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	if event is InputEventScreenTouch:
+		if basic.aiming or basic.held:basic.cancel(self)
 		touch_controls = true
 	if not mix_panel.visible and (event is InputEventScreenTouch or event is InputEventScreenDrag):
 		var list_point: Vector2 = get_canvas_transform().affine_inverse()*event.position
@@ -859,6 +860,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and not event.pressed and release_focus_key(event.physical_keycode,get_global_mouse_position()):return
 	if event is InputEventKey and event.pressed and not event.echo:
+		if event.physical_keycode==KEY_A and (event.alt_pressed or event.meta_pressed):return
 		handle_key(event.physical_keycode, event.ctrl_pressed, event.shift_pressed)
 		return
 	if not event is InputEventMouseButton:
@@ -909,6 +911,10 @@ func _input(event: InputEvent) -> void:
 	if touch_controls and event.device==TOUCH_POINTER and event.button_index==MOUSE_BUTTON_LEFT and not inventory_open and pickup_drag.is_empty():
 		if touch_field_input(mouse,event.pressed):
 			return
+	if event.pressed and basic.aiming:
+		var other_action:bool = event.button_index==MOUSE_BUTTON_LEFT and (event.alt_pressed or not world_pointer_at(mouse))
+		if event.button_index==MOUSE_BUTTON_RIGHT or other_action:
+			basic.cancel(self)
 	if event.alt_pressed and not inventory_open and not coop.active and not forest.walkers.is_empty() and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT] and not (event.shift_pressed and event.button_index==MOUSE_BUTTON_RIGHT and void_ball.rank>0):
 		if event.pressed and world_pointer_at(mouse):
 			basic.cancel(self)
@@ -954,9 +960,8 @@ func _input(event: InputEvent) -> void:
 				var index := int((mouse.x - 8) / 47)
 				if index < 3 or not sealed.is_empty():
 					selected = index
-			elif not touch_controls and not coop.active and world_pointer_at(mouse):
-				basic.held=true
-				basic.attack(self,mouse)
+			elif basic.aiming:
+				basic.confirm(self,mouse)
 		elif not pickup_drag.is_empty():
 			var target := pickup_bag_at(mouse)
 			if target in [0, 1, 2]:
@@ -1231,7 +1236,9 @@ func handle_key(key: Key, control := false, shift := false, pointer: Vector2 = g
 		return
 	if key == KEY_ESCAPE:
 		if state == "play":
-			if not armed_item.is_empty():
+			if basic.aiming:
+				basic.cancel(self)
+			elif not armed_item.is_empty():
 				armed_item = {}
 				cast_feedback.clear()
 			elif hot_swap >= 0:
@@ -1257,6 +1264,11 @@ func handle_key(key: Key, control := false, shift := false, pointer: Vector2 = g
 		return
 	if state != "play":
 		return
+	if key==KEY_A:
+		if not control:basic.arm(self)
+		return
+	if basic.aiming and not control and key in [KEY_Q,KEY_W,KEY_E,KEY_R,KEY_F,KEY_1,KEY_2,KEY_3]:
+		basic.cancel(self)
 	if control and key in [KEY_Q,KEY_W,KEY_E,KEY_R]:
 		return
 	if shift and not control and key in [KEY_Q, KEY_W, KEY_E, KEY_R]:
@@ -1556,15 +1568,20 @@ func restore_health(amount: float, kind := "") -> void:
 func attack_power() -> float:
 	return Details.strength_factor(attributes[2])*(1.0+forest.aura(self,"damage"))
 
-func movement_speed(with_draft:=true,stride_factor:=-1.0) -> float:
+func movement_speed(with_route_bonuses:=true,stride_factor:=-1.0) -> float:
+	if not night.is_empty():
+		return ground_speed(attributes,passive_totals)*Catalog.Program.Night.RULES[night.rank][3]*(0.55 if in_briars() else 1.0)
 	var speed_factor := 2.2 if sprint_left > 0 else (1.65 if fly_left > 0 else 1.0)
 	if not wing.is_empty():speed_factor=wing.speed
 	if sprint_left>0 and wind_stride.rank!=0:
 		speed_factor=stride_factor if stride_factor>=0 else wind_stride.read(self,player,Vector2.ZERO).factor
 	if floods.any(func(f): return f.get("haste", false) and player.distance_to(f.p) < f.r):
 		speed_factor = maxf(speed_factor, 1.55)
-	if with_draft and feather.available(clock)>.0001 and fly_left<=0 and sprint_left<=0 and night.is_empty() and bolt.is_empty() and voyage.is_empty() and hunt.quarry.is_empty():
-		speed_factor=maxf(2.0,speed_factor)
+	if with_route_bonuses and fly_left<=0:
+		if not hunt.quarry.is_empty():
+			speed_factor=maxf(speed_factor,hunt.chase_factor)
+		elif feather.available(clock)>.0001 and sprint_left<=0 and bolt.is_empty() and voyage.is_empty():
+			speed_factor=maxf(2.0,speed_factor)
 	if fly_left<=0:speed_factor=maxf(speed_factor,forest.aura(self,"speed"))
 	return ground_speed(attributes, passive_totals) * speed_factor * (0.55 if in_briars() else 1.0)
 
@@ -2266,7 +2283,7 @@ func cast(index: int, target: Vector2, copy: Dictionary = {}, focus_ratio:=0.0) 
 				if coop.active:
 					if not coop.charge_supported:return reject_cast(index,item,"当前房间版本尚不支持蓄剑")
 					coop.field_pending[item.uid]={"slot":index,"paid":mana_cost}
-					coop.send({"t":"sword","op":program.op,"p":[at.x,at.y],"power":strike,"uid":item.uid,"slot":index,"mana":energy,"focus":focus_ratio,"stock":muster.stock})
+					coop.send({"t":"sword","op":program.op,"p":[at.x,at.y],"power":strike,"uid":item.uid,"slot":index,"mana":energy,"focus":focus_ratio,"stock":muster.stock,"moveSpeed":movement_speed()})
 				else:swords.recall(owner,player,target,strike,swords.recall_selection(player,muster.take),muster.fresh)
 			elif coop.active:
 				coop.send({"t":"sword","op":program.op,"p":[at.x,at.y],"power":strike})
@@ -3781,8 +3798,9 @@ func follow_route(dt: float) -> float:
 	if waypoint >= waypoints.size():
 		return dt
 	var normal := movement_speed(false,1.0)*stick_scale
-	var draft_speed:=ground_speed(attributes,passive_totals)*stick_scale*(.55 if in_briars() else 1.0)*2 if riding else normal
-	var hunt_speed:=ground_speed(attributes,passive_totals)*float(hunt.FORMS[hunt.rank][1])*stick_scale*(.55 if in_briars() else 1.0) if hunting else normal
+	var grounded:=ground_speed(attributes,passive_totals)*stick_scale*(.55 if in_briars() else 1.0) if hunting or riding else normal
+	var draft_speed:=grounded*2.0 if riding else normal
+	var hunt_speed:=grounded*float(hunt.FORMS[hunt.rank][1]) if hunting else normal
 	var left:=dt
 	while left*normal>0.0001 and waypoint<waypoints.size():
 		var direction := waypoints[waypoint]-player
@@ -3840,6 +3858,8 @@ func follow_route(dt: float) -> float:
 			facing = 1 if walk_heading.x>0 else -1
 		walking = true
 		hunt.quarry=prey
+		# Preserve the actual chase boost (including a partially spent wound), not stick tilt.
+		if not prey.is_empty():hunt.chase_factor=speed/grounded
 		if hunt.rank==9 and not prey.is_empty():
 			prey.hunt_spent=prey.get("hunt_spent",0.0)+traveled*(1-normal/speed)
 		stride = fmod(stride+traveled*STRIDE_RATE,TAU)
@@ -3928,7 +3948,7 @@ func advance_night(dt:float) -> void:
 	if r==9 and stick_finger>=0 and stick_axis.length()>0.14:
 		var dir:=(unproject(stick_axis)-unproject(Vector2.ZERO)).normalized()
 		order_ground_move(player+dir*Catalog.Program.Night.RULES[r][2])
-	var speed:float=ground_speed(attributes,passive_totals)*Catalog.Program.Night.RULES[r][3]*(0.55 if in_briars() else 1.0)
+	var speed:=movement_speed()
 	var span:=minf(dt,night.field.ttl) if r==8 else dt
 	var budget:=speed*span
 	var c:=Catalog.Program.Night.context(self,player,night.goal)
@@ -4045,7 +4065,7 @@ func _process(delta: float) -> void:
 		if not guise.is_empty() and guise.until<=clock:guise.clear()
 	if state == "play":
 		simulate(minf(delta, 0.05))
-	music.update_music(delta, state, player, enemies, mix_panel.enabled)
+	music.update_music(delta, state, player, enemies, mix_panel.enabled, active_map, remaining, extraction)
 	var at_base := state == "logistics"
 	art.visible = not at_base
 	hud.visible = not at_base

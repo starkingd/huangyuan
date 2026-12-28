@@ -15,6 +15,7 @@ const CONE:=0.8660254 # cos(30 degrees)
 var rank:=0
 var last_kill:=-INF
 var quarry:Dictionary={}
+var chase_factor:=1.0
 
 func configure(next:int) -> void:
 	if rank!=next:

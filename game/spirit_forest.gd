@@ -59,7 +59,7 @@ func plant(g,r:int,p:Vector2,owner:String,id:int=-1)->Dictionary:
 	if id<0:
 		id=serial;serial+=1
 	var hp:float=forms[r][2]
-	var tree:={"kind":0,"v":r%3,"p":p,"r":BODY,"hp":hp,"max_hp":hp,"prop_id":id,"plant_rank":r,"owner":owner}
+	var tree:={"kind":0,"v":r%3,"p":p,"r":BODY,"hp":hp,"max_hp":hp,"prop_id":id,"plant_rank":r,"owner":owner,"planted_at":g.clock}
 	g.props.append(tree);planted.append(tree);g.update_prop_cells(tree)
 	return tree
 func wake(g,tree:Dictionary,owner:String)->void:
