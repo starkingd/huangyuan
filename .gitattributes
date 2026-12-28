@@ -1,0 +1,6 @@
+docs/play/** linguist-generated=true
+docs/play/*.js text eol=lf
+docs/play/*.html text eol=lf
+docs/play/*.wasm binary
+docs/play/*.pck binary
+game/paper/*.glb binary

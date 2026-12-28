@@ -1,60 +1,51 @@
 # 荒原
 
-一款像素风元素搜打撤游戏的可玩原型。带上刻印进入地图，探索物资点、挑战领主，在五分钟内撤离。回到后勤处后，整理刻印和功法，再决定下一局带什么。
+[![荒原：白玉面具剑客与纸雕群山](docs/media/share.jpg)](https://starkingd.github.io/huangyuan/)
 
-**内部开发分支：`toy-cloud`** · [公开官网](https://starkingd.github.io/huangyuan-site/) · [独立展示仓库](https://github.com/starkingd/huangyuan-site)
+**[开始试玩](https://starkingd.github.io/huangyuan/play/) · [游戏主页](https://starkingd.github.io/huangyuan/) · [24 秒实机预告](https://starkingd.github.io/huangyuan/#trailer)**
 
-这里维护游戏源码。原发行版保留在 `main`，旧网址只通过 `site-redirect` 分支跳转。网站更新仅在独立展示仓库进行，不从此分支发布 Pages。
+《荒原》是一款用 Godot 制作的纸雕风搜打撤游戏。你有五分钟，背包能放三枚刻印。新捡到的刻印当场就能用，想带回仓库，得先活着走出撤离门。
 
-《荒原》原名《五行边境》。已有试玩包仍显示旧名，仍可使用原来的入口与存档。
+## 落下的剑别浪费
 
-## 哔哩哔哩 Toy
+[![天女散花落剑，再用万剑归宗把散落的剑召成剑龙](docs/media/preview.gif)](https://starkingd.github.io/huangyuan/#watch)
 
-使用 `Huangyuan Toy` 导出预设，单人直接进入后勤处，仅个人档，不打包全解锁模板。云存档由 Toy SDK 提供，不需要自建服务。与原版客户端和 PWA 的存档隔离。
+「天女散花」的剑会在地上留十五秒。接着用「万剑归宗」，就能把它们收回来，聚成一条跟着你指向飞的剑龙。收剑只花 1 点法力，凭空造剑要花 3 点。每柄剑只要打中一次就碎。
 
-安装 Godot 4.5.1 和对应的 Web 导出模板，在仓库根目录用 PowerShell 执行：
+换一套刻印，打法也会变。可以唤醒一片树林，指挥树精围攻领主；也可以先筑墙挡路，再让虚空球吞掉那堵墙，扩大吸引范围。[看三段战斗实录](https://starkingd.github.io/huangyuan/#watch)
 
-```powershell
-cd game
-godot --headless --path . --import
-./packaging/build_toy.ps1 -Godot (Get-Command godot).Source
-node --test tests/toy_save.cjs
-node tests/toy.cjs
-```
+## 玩第一局
 
-浏览器测试需要 Node.js、Playwright 及 Chromium，可通过 `ELEMENTAL_BROWSER` 指定现有 Chrome 的路径。测试在本机临时端口上运行，模拟 SDK、换设备、换账号和断线。真实账号存取、客户端加载和发布权限仍须通过 B 站预览确认。
+[网页版](https://starkingd.github.io/huangyuan/play/)直接进入后勤处，单人游玩，不用登录。进度留在当前设备的浏览器里，不跨设备同步。清除网站数据会删除存档。
 
-部署时只上传生成的 `game/build/Huangyuan-Toy.zip`，不得上传源码仓库、用户目录或开发密钥。相同作品更新沿用原 Toy，避免分裂玩家存档。
-
-## 原版客户端
-
-- 单人探索与组队联机，地图、资源点、怪物和领主随所选地图变化。
-- 十二种元素、一至九转刻印，支持合成、分解、出战配置和功法系统。
-- 「初行者」「远行者」是普通角色；「万象行者」从全解锁刻印开始，适合直接试招。
-- 浏览器支持键鼠和手机触屏。存档留在当前设备，不跨设备同步。
+- 电脑：右键移动，按 `A` 后左键普攻，`Q W E R` 施法，`F` 开箱或撤离，`Tab` 查看背包。
+- 手机：横屏游玩，左手滑动控制移动，右手拖动技能选择方向。
+- 首次出发可以直接用火矢、岩墙和潮纹。实录里的九转刻印需要合成。没找到配方也能试，成功后会自动记入配方簿。
 
 ## 从源码运行
 
-1. 克隆或下载仓库，用 **Godot 4.5.1** 导入 [`game/project.godot`](game/project.godot)。
-2. 等待资源导入，按 **F5** 启动。编辑器内可以直接试玩单人模式，无需账号。
-3. 键鼠：右键移动，Q/W/E/R 施法，F 交互，Tab 打开状态与背包。手机用左侧摇杆与右侧技能按钮。
+用 **Godot 4.5.1** 导入 [game/project.godot](game/project.godot)，等资源导入完按 `F5`。在编辑器里可以免账号试玩。想试高阶组合，可以在选角时选「万象行者」。这个角色不包含在网页个人档里。
 
-验证本地游戏（用本机 Godot 可执行文件替换 `godot`）：
+也可以从仓库根目录运行：
 
 ```sh
-cd game
-godot --headless --path . --editor --import
-godot --headless --path . --script res://tests/smoke.gd
-node --test "tests/coop_*.mjs"
+godot --headless --path game --import
+godot --path game res://role_select.tscn
 ```
 
-使用支持 JSON import attributes 的 Node.js 运行联机测试。源码仓库不包含官方 Windows 更新器的签名私钥或用户数据。联机服务实现位于 [`game/packaging/coop/`](game/packaging/coop/)；自行部署时请使用自己的 Worker 服务名，并将客户端连接地址改到自己的实例。
+回归测试：
 
-## 目录
+```sh
+godot --headless --path game --script res://tests/smoke.gd
+godot --headless --path game --script res://tests/dragon_balance.gd
+godot --headless --path game --script res://tests/overhead_commands.gd
+godot --headless --path game --script res://tests/ink_music.gd
+```
 
-- [`game/`](game/)：完整 Godot 工程、资源、联机服务和测试。
-- [`docs/`](docs/)：原发行版保留的历史素材，不是当前官网发布源。
+[game/](game/) 是游戏工程，包含[纸雕场景](game/paper/)、[模型生成工具](game/tools/paper/)、[配乐](game/music/ink/)和[玩法测试](game/tests/)。模型已经随项目提供，运行游戏不需要安装 Node.js。
+
+[docs/](docs/) 是官网和网页试玩包。[构建与发布说明](docs/README.md)列出了重新导出的方法。可选的[联机服务](game/packaging/coop/)不参与官网单人试玩；自行部署时请使用自己的服务名和地址。
 
 ## 许可
 
-历史公开版本的 [MIT 许可证](LICENSE) 保留。随附的 Noto Sans SC 字体子集按 [SIL Open Font License 1.1](game/fonts/OFL.txt) 分发。
+项目代码采用 [MIT](LICENSE)。[纸雕动画数据](game/paper/NOTICE.txt)、[游戏字体](game/fonts/OFL.txt)、[网页题字](docs/media/ma-shan-zheng-OFL.txt)、[图标](docs/media/lucide-LICENSE.txt)和 [Godot 引擎及其依赖](docs/play/NOTICES.txt)保留各自的许可与署名。

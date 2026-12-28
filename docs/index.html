@@ -2,172 +2,185 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>荒原 | 像素风元素搜打撤</title>
-  <meta name="description" content="在五分钟内搜寻遗物、挑战领主、撤出荒原。观看万木行军、铁墙化剑、火矢引爆的实机演示。">
-  <link rel="canonical" href="https://starkingd.github.io/huangyuan-site/">
-  <meta property="og:title" content="荒原">
-  <meta property="og:description" content="古城早已成墟，刻印仍在生效。">
-  <meta property="og:image" content="https://starkingd.github.io/huangyuan-site/media/huangyuan.png">
-  <meta name="theme-color" content="#081516">
-  <link rel="icon" href="media/icon.svg">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>荒原 | 纸雕风元素搜打撤</title>
+  <meta name="description" content="在荒原搜集刻印，五分钟内带着战利品撤离。看剑雨化成剑龙、树精围攻领主，或直接在浏览器里玩一局。">
+  <meta name="theme-color" content="#102624">
+  <link rel="canonical" href="https://starkingd.github.io/huangyuan/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:url" content="https://starkingd.github.io/huangyuan/">
+  <meta property="og:title" content="荒原 | 纸雕风元素搜打撤">
+  <meta property="og:description" content="五分钟，三格背包。刚捡到的刻印，活着带回来才算你的。">
+  <meta property="og:image" content="https://starkingd.github.io/huangyuan/media/share.jpg">
+  <meta property="og:image:alt" content="戴白玉面具的玄衣剑客，身后是红日与纸雕群山">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="play/index.icon.png">
   <link rel="preload" href="media/ma-shan-zheng.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
   <script src="motion.js" defer></script>
 </head>
 <body id="top">
-  <!-- Lucide icons, see media/lucide-LICENSE.txt -->
-  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
-    <symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></symbol>
-    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1" />
-  <rect x="5" y="3" width="5" height="18" rx="1" /></symbol>
-    <symbol id="i-chevrons-down" viewBox="0 0 24 24"><path d="m7 6 5 5 5-5" />
-  <path d="m7 13 5 5 5-5" /></symbol>
-    <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 7h10v10" />
-  <path d="M7 17 17 7" /></symbol>
-    <symbol id="i-maximize" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3" />
-  <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
-  <path d="M3 16v3a2 2 0 0 0 2 2h3" />
-  <path d="M16 21h3a2 2 0 0 0 2-2v-3" /></symbol>
-    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" />
-  <path d="m6 6 12 12" /></symbol>
-    <symbol id="i-volume-2" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" />
-  <path d="M16 9a5 5 0 0 1 0 6" />
-  <path d="M19.364 18.364a9 9 0 0 0 0-12.728" /></symbol>
-    <symbol id="i-volume-x" viewBox="0 0 24 24"><path d="M11 4.702a.7.7 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.7.7 0 0 0 11 19.298z" />
-  <path d="m16.5 14.5 5-5" />
-  <path d="m16.5 9.5 5 5" /></symbol>
-    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7" />
-  <path d="M12 19V5" /></symbol>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-ArrowUpRight" viewBox="0 0 24 24"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></symbol>
+    <symbol id="i-ArrowRight" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+    <symbol id="i-ArrowUp" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></symbol>
+    <symbol id="i-Gamepad2" viewBox="0 0 24 24"><line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/></symbol>
+    <symbol id="i-Play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></symbol>
+    <symbol id="i-Pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></symbol>
+    <symbol id="i-Volume2" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></symbol>
+    <symbol id="i-VolumeX" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></symbol>
+    <symbol id="i-Maximize" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-CirclePlay" viewBox="0 0 24 24"><path d="M9 9.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997A1 1 0 0 1 9 14.996z"/><circle cx="12" cy="12" r="10"/></symbol>
+    <symbol id="i-X" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
   </svg>
-  <header class="top">
+  <header>
     <div class="wrap bar">
-      <a class="brand" href="#top"><img src="media/icon.svg" width="34" height="34" alt="">荒原</a>
-      <nav aria-label="页面导航">
+      <a class="brand" href="#top">荒原</a>
+      <nav aria-label="主页">
         <a href="#watch">刻印实战</a>
-        <a href="#systems">游戏系统</a>
-        <a href="#trailer">预告片</a>
+        <a href="#systems">后勤处</a>
       </nav>
       <div class="tools">
-        <a class="source" href="https://github.com/starkingd">starkingd <svg class="icon arrow-up-right" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg></a>
-        <button hidden id="sound" class="tool" type="button" aria-label="播放出征曲" title="播放出征曲"><svg class="icon volume-x" aria-hidden="true"><use href="#i-volume-x"></use></svg><svg class="icon volume-2" aria-hidden="true"><use href="#i-volume-2"></use></svg></button>
-        <audio src="media/expedition.mp3" loop preload="none"></audio>
+        <a class="source" href="https://github.com/starkingd/huangyuan">GitHub <svg class="icon" aria-hidden="true"><use href="#i-ArrowUpRight"></use></svg></a>
+        <button class="tool" id="sound" type="button" aria-label="播放后勤处配乐" title="播放后勤处配乐" hidden><svg class="icon off" aria-hidden="true"><use href="#i-VolumeX"></use></svg><svg class="icon on" aria-hidden="true"><use href="#i-Volume2"></use></svg></button>
+        <audio preload="none" src="media/home.mp3" loop></audio>
       </div>
     </div>
   </header>
   <main>
     <section class="hero" aria-labelledby="title">
-      <img class="hero-art" src="media/huangyuan.png" fetchpriority="high" alt="荒原宣传画：旅人立于断崖，飞剑掠过远处的古城">
-      <div class="wrap">
-        <p class="kicker">像素风 <span></span> 元素搜打撤</p>
+      <img class="hero-art" fetchpriority="high" width="1881" height="836" src="media/huangyuan.webp" alt="红日下，白玉面具的剑客立于山巅，飞剑掠过远山古城">
+      <div class="wrap hero-copy">
         <h1 id="title">荒原</h1>
-        <p class="tagline">古城早已成墟，刻印仍在生效。</p>
-        <p class="pitch">带上刻印深入遗迹，搜寻秘宝，挑战领主。<br>五分钟内，活着把战利品带回来。</p>
+        <p class="hook">五分钟，三格背包。</p>
+        <p class="stakes">刚捡到的刻印，活着带回来才算你的。</p>
         <div class="actions">
-          <a class="button primary" href="#trailer"><svg class="icon play" aria-hidden="true"><use href="#i-play"></use></svg>观看预告片</a>
-          <a class="button secondary" href="#watch">看实机玩法 <svg class="icon chevrons-down" aria-hidden="true"><use href="#i-chevrons-down"></use></svg></a>
+          <a class="play" href="play/"><svg class="icon" aria-hidden="true"><use href="#i-Gamepad2"></use></svg>开始试玩</a>
+          <a id="trailer" class="trailer" href="media/trailer.mp4" data-film="荒原 · 实机预告"><svg class="icon" aria-hidden="true"><use href="#i-CirclePlay"></use></svg>实机预告<span>0:24</span></a>
         </div>
       </div>
     </section>
-
-    <section id="watch" class="wrap section" aria-labelledby="watch-title">
-      <h2 id="watch-title">刻印实战</h2>
-      <article class="tactic forest-march">
+    <section id="watch" class="wrap combat" aria-labelledby="fight-title">
+      <h2 id="fight-title" class="brush">刻印实战</h2>
+      <article class="fight swords">
         <div class="copy">
-          <p class="element"><span>木</span>阵地召唤</p>
-          <h3>万木行军</h3>
-          <p class="lead">让整片树林跟你出征。</p>
-          <p>先种下灵木，站在树旁恢复法力。等领主靠近，再吟唱「万木行军」。吟唱越久，唤醒的范围越大，圈里的树会拔根而起，跟着你围攻领主。</p>
+          <h3><span class="stamp">金</span>万剑归宗</h3>
+          <p>天女散花过后，飞剑会在地上留十五秒。趁它们还在，蓄力使出「万剑归宗」，把散落的剑召成一条剑龙。</p>
+          <p>凭空造一把剑要花 3 点法力，收回一把只花 1 点。剑一旦打中目标就会碎。</p>
         </div>
-        <figure>
-          <video width="816" height="494" muted loop playsinline controls preload="none" poster="media/forest-march.png" src="media/forest-march.mp4" aria-label="木系刻印唤醒灵木围攻领主"></video>
-          <figcaption>
-            <span>实机演示</span>
-            <button type="button" hidden class="tool motion" aria-label="播放" title="播放"><svg class="icon play" aria-hidden="true"><use href="#i-play"></use></svg><svg class="icon pause" aria-hidden="true"><use href="#i-pause"></use></svg></button>
-            <button type="button" hidden class="tool expand" aria-label="放大演示" title="放大演示"><svg class="icon maximize" aria-hidden="true"><use href="#i-maximize"></use></svg></button>
-          </figcaption>
+        <figure class="reel">
+          <video width="1280" height="720" muted loop playsinline controls preload="none" poster="media/swords.webp" src="media/swords.mp4" aria-label="剑雨落在营地，飞剑聚成剑龙，沿着弧线追击"></video>
+          <div class="film-tools" hidden>
+            <button type="button" class="toggle tool" aria-label="播放万剑归宗" title="播放万剑归宗"><svg class="icon off" aria-hidden="true"><use href="#i-Play"></use></svg><svg class="icon on" aria-hidden="true"><use href="#i-Pause"></use></svg></button>
+            <a class="tool" href="media/swords.mp4" data-film="万剑归宗" aria-label="放大观看万剑归宗" title="放大观看"><svg class="icon" aria-hidden="true"><use href="#i-Maximize"></use></svg></a>
+          </div>
         </figure>
       </article>
-      <article class="tactic iron-forge">
+      <article class="fight forest">
         <div class="copy">
-          <p class="element"><span>金</span>地形转换</p>
-          <h3>铁墙化剑</h3>
-          <p class="lead">同一堵墙，能拆出几把剑？</p>
-          <p>立墙拦住敌人，趁墙还完整时拆掉，能收回十把飞剑。右边只晚了一步，敌人砸断了连接，能收回的剑就只剩五把。</p>
+          <h3><span class="stamp">木</span>万木行军</h3>
+          <p>这一局，九棵树从赤砂双环的四面八方赶来，围住了裂环炉王。</p>
+          <p>吟唱得越久，能唤醒的树就越远。离得远的树精还得跑一阵，别等领主贴脸了才开始念。</p>
         </div>
-        <figure>
-          <video width="864" height="354" muted loop playsinline controls preload="none" poster="media/iron-forge.png" src="media/iron-forge.mp4" aria-label="左右对比提前拆墙和铁墙断开后回收的飞剑数量"></video>
-          <figcaption>
-            <span>实机演示</span>
-            <button type="button" hidden class="tool motion" aria-label="播放" title="播放"><svg class="icon play" aria-hidden="true"><use href="#i-play"></use></svg><svg class="icon pause" aria-hidden="true"><use href="#i-pause"></use></svg></button>
-            <button type="button" hidden class="tool expand" aria-label="放大演示" title="放大演示"><svg class="icon maximize" aria-hidden="true"><use href="#i-maximize"></use></svg></button>
-          </figcaption>
+        <figure class="reel">
+          <video width="1280" height="720" muted loop playsinline controls preload="none" poster="media/forest.webp" src="media/forest.mp4" aria-label="九棵树拔根赶来，围攻裂环炉王"></video>
+          <div class="film-tools" hidden>
+            <button type="button" class="toggle tool" aria-label="播放万木行军" title="播放万木行军"><svg class="icon off" aria-hidden="true"><use href="#i-Play"></use></svg><svg class="icon on" aria-hidden="true"><use href="#i-Pause"></use></svg></button>
+            <a class="tool" href="media/forest.mp4" data-film="万木行军" aria-label="放大观看万木行军" title="放大观看"><svg class="icon" aria-hidden="true"><use href="#i-Maximize"></use></svg></a>
+          </div>
         </figure>
       </article>
-      <article class="tactic fire-cinders">
+      <article class="fight void">
         <div class="copy">
-          <p class="element"><span>火</span>陷阱引爆</p>
-          <h3>火矢引爆</h3>
-          <p class="lead">这一箭，瞄准的是地上的烬种。</p>
-          <p>在敌人必经的路上埋下烬种，再把它引过来。等它踏进范围，朝烬种射出火矢，擦过就能引爆。</p>
+          <h3><span class="stamp">空间</span>湮灭虚空</h3>
+          <p>先在雪地上立一道岩墙，再把虚空球推过去。墙一格格碎掉，球越长越大，连墙后的敌人也被吸了进去。</p>
+          <p>球停在哪儿，就吸哪儿。范围越大，耗蓝越快，法力一空它就消失。</p>
         </div>
-        <figure>
-          <video width="960" height="540" muted loop playsinline controls preload="none" poster="media/fire-cinders.png" src="media/fire-cinders.mp4" aria-label="火矢引爆烬种，炸伤靠近的敌人"></video>
-          <figcaption>
-            <span>实机演示</span>
-            <button type="button" hidden class="tool motion" aria-label="播放" title="播放"><svg class="icon play" aria-hidden="true"><use href="#i-play"></use></svg><svg class="icon pause" aria-hidden="true"><use href="#i-pause"></use></svg></button>
-            <button type="button" hidden class="tool expand" aria-label="放大演示" title="放大演示"><svg class="icon maximize" aria-hidden="true"><use href="#i-maximize"></use></svg></button>
-          </figcaption>
+        <figure class="reel">
+          <video width="1280" height="720" muted loop playsinline controls preload="none" poster="media/void.webp" src="media/void.mp4" aria-label="虚空球吞下岩墙，再移向雪地上的敌人"></video>
+          <div class="film-tools" hidden>
+            <button type="button" class="toggle tool" aria-label="播放湮灭虚空" title="播放湮灭虚空"><svg class="icon off" aria-hidden="true"><use href="#i-Play"></use></svg><svg class="icon on" aria-hidden="true"><use href="#i-Pause"></use></svg></button>
+            <a class="tool" href="media/void.mp4" data-film="湮灭虚空" aria-label="放大观看湮灭虚空" title="放大观看"><svg class="icon" aria-hidden="true"><use href="#i-Maximize"></use></svg></a>
+          </div>
         </figure>
       </article>
     </section>
-
-    <section id="systems" class="section" aria-labelledby="systems-title">
+    <section id="systems" aria-labelledby="camp-title">
       <div class="wrap">
-        <h2 id="systems-title">出征手札</h2>
-        <div class="chapters">
-          <article>
-            <a class="still" href="media/warehouse.png" aria-label="放大查看刻印配装">
-              <img src="media/warehouse.png" width="1920" height="1080" loading="lazy" alt="后勤处的刻印槽与属性详情">
-              <svg class="icon maximize" aria-hidden="true"><use href="#i-maximize"></use></svg>
+        <h2 id="camp-title">后勤处</h2>
+        <div class="camp">
+          <div class="tabs" aria-label="后勤处实机画面" hidden>
+            <button type="button" id="tab-vault" aria-controls="vault">整备</button>
+            <button type="button" id="tab-book" aria-controls="book">合成</button>
+            <button type="button" id="tab-training" aria-controls="training">功法</button>
+            <button type="button" id="tab-route" aria-controls="route">战区</button>
+          </div>
+          <article id="vault" class="panel">
+            <div class="copy">
+              <h3>出发前，先选好封存槽</h3>
+              <p>把两枚金系刻印装进同一套出战方案，就能先落剑，再收剑。封存槽放主动或被动都行，一旦出发，这一格就不能换了。</p>
+            </div>
+            <a class="screen" href="media/vault.webp" data-picture="整备" aria-label="放大查看整备画面" title="放大查看">
+              <img loading="lazy" width="1280" height="720" src="media/vault.webp" alt="后勤处的出战配置，天女散花和万剑归宗分占两个技能槽">
+              <span class="tool"><svg class="icon" aria-hidden="true"><use href="#i-Maximize"></use></svg></span>
             </a>
-            <h3><span>01</span>刻印配装</h3>
-            <p>十二种元素，一至九转。用土墙封路，留一个空间瞬移脱身，再配上被动刻印。出发前，先在后勤处试好这一套。</p>
           </article>
-          <article>
-            <a class="still" href="media/route-map.png" aria-label="放大查看探索撤离">
-              <img src="media/route-map.png" width="1920" height="1080" loading="lazy" alt="赤砂双环的物资点、领主与撤离门">
-              <svg class="icon maximize" aria-hidden="true"><use href="#i-maximize"></use></svg>
+          <article id="book" class="panel">
+            <div class="copy">
+              <h3>一枚金锋，三条路</h3>
+              <p>从一转「金锋」起步，九转时可以走到万剑归宗，也能转去天女散花。没拿到配方也能试，第一次合成成功，配方簿就会记下来。</p>
+            </div>
+            <a class="screen" href="media/book.webp" data-picture="合成" aria-label="放大查看合成画面" title="放大查看">
+              <img loading="lazy" width="1280" height="720" src="media/book.webp" alt="金锋谱系的三条支路和一至九转配方">
+              <span class="tool"><svg class="icon" aria-hidden="true"><use href="#i-Maximize"></use></svg></span>
             </a>
-            <h3><span>02</span>探索撤离</h3>
-            <p>背包只有三格。五分钟里，绕去书架找功法，还是直奔领主？撤离门一关，背包里的战利品就带不回去了。</p>
           </article>
-          <article>
-            <a class="still" href="media/cultivation.png" aria-label="放大查看功法修炼">
-              <img src="media/cultivation.png" width="1920" height="1080" loading="lazy" alt="离火真经的自由属性分配">
-              <svg class="icon maximize" aria-hidden="true"><use href="#i-maximize"></use></svg>
+          <article id="training" class="panel">
+            <div class="copy">
+              <h3>一局只能带一本</h3>
+              <p>想多放一轮剑雨，可以带「切玉剑鉴」，金系招式会少花些法力。换一本功法，亲和的元素和特性也会变。每本书的修为单独算。</p>
+            </div>
+            <a class="screen" href="media/training.webp" data-picture="功法" aria-label="放大查看功法画面" title="放大查看">
+              <img loading="lazy" width="1280" height="720" src="media/training.webp" alt="功法书架上的切玉剑鉴、元素亲和与独立修为">
+              <span class="tool"><svg class="icon" aria-hidden="true"><use href="#i-Maximize"></use></svg></span>
             </a>
-            <h3><span>03</span>功法修炼</h3>
-            <p>带回的功法每次只能修炼一部，各自积累修为。每转拿到五点自由属性，到了三、六、九转，还能从三种特性里选一种。</p>
+          </article>
+          <article id="route" class="panel">
+            <div class="copy">
+              <h3>先找好撤离门</h3>
+              <p>进图前先挑武器、看撤离门。苔原古道、赤砂双环、霜河渡口各有自己的领主。五分钟一到，没撤出来的战利品就留在原地。</p>
+            </div>
+            <a class="screen" href="media/route.webp" data-picture="战区" aria-label="放大查看战区画面" title="放大查看">
+              <img loading="lazy" width="1280" height="720" src="media/route.webp" alt="苔原古道的物资点、领主和撤离门">
+              <span class="tool"><svg class="icon" aria-hidden="true"><use href="#i-Maximize"></use></svg></span>
+            </a>
           </article>
         </div>
       </div>
     </section>
-
-    <section id="trailer" class="section wrap" aria-labelledby="trailer-title">
-      <h2 id="trailer-title">实机预告片</h2>
-      <video controls playsinline preload="none" width="1280" height="720" aria-label="荒原实机预告片" poster="media/huangyuan.png" src="media/trailer.mp4"></video>
+    <section class="start" aria-labelledby="start-title">
+      <div class="wrap">
+        <div>
+          <h2 id="start-title">从苔原古道出发</h2>
+          <p>单人试玩，进度保存在当前浏览器。清除网站数据会删除存档。</p>
+        </div>
+        <a class="play" href="play/">进入荒原 <svg class="icon" aria-hidden="true"><use href="#i-ArrowRight"></use></svg></a>
+      </div>
     </section>
   </main>
   <footer>
     <div class="wrap">
       <a href="https://github.com/starkingd">starkingd</a>
-      <a href="#systems">出征手札</a>
-      <a href="#top">回到顶部 <svg class="icon arrow-up" aria-hidden="true"><use href="#i-arrow-up"></use></svg></a>
+      <a href="https://github.com/starkingd/huangyuan">游戏源码 <svg class="icon" aria-hidden="true"><use href="#i-ArrowUpRight"></use></svg></a>
+      <a href="play/NOTICES.txt">许可与致谢</a>
+      <a class="back" href="#top" title="回到页首" aria-label="回到页首"><svg class="icon" aria-hidden="true"><use href="#i-ArrowUp"></use></svg></a>
     </div>
   </footer>
-  <dialog aria-label="放大查看">
-    <form method="dialog"><button class="tool" aria-label="关闭" title="关闭"><svg class="icon x" aria-hidden="true"><use href="#i-x"></use></svg></button></form>
+  <dialog id="viewer" aria-label="实机画面">
+    <div class="viewer-bar"><strong></strong><button type="button" class="tool" aria-label="关闭" title="关闭" autofocus><svg class="icon" aria-hidden="true"><use href="#i-X"></use></svg></button></div>
+    <video controls playsinline hidden></video>
+    <img alt="" hidden>
   </dialog>
 </body>
 </html>

@@ -4,183 +4,208 @@
   font-display: swap;
 }
 :root {
-  color-scheme: dark;
-  --night: #081516;
-  --paper: #fff4d9;
-  --gold: #ffd38a;
-  --muted: #b5c7c3;
-  --line: #28403e;
-  --brush: Brush, "Kaiti SC", KaiTi, serif;
-  background: var(--night);
-  color: var(--paper);
-  font: 16px/1.8 system-ui, "Microsoft YaHei", "PingFang SC", sans-serif;
+  --paper: #fbf4e7;
+  --ink: #112724;
+  --pine: #183933;
+  --seal: #ab3221;
+  --gold: #edc486;
+  --line: #ffffff25;
+  --brush: Brush, "STKaiti", KaiTi, serif;
+  --serif: "Songti SC", "Noto Serif CJK SC", "SimSun", serif;
 }
-* { box-sizing: border-box }
+* { box-sizing: border-box; letter-spacing: 0 }
+body, h1, h2, h3, p, figure { margin: 0 }
+body { background: var(--ink); color: var(--paper); font: 16px/1.75 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif }
 [hidden], .symbols { display: none !important }
-body, figure, p, h1, h2, h3 { margin: 0 }
 img, video { display: block; width: 100%; height: auto }
 a { color: inherit; text-decoration: none }
-button { color: inherit; background: none; border: 0; padding: 0; cursor: pointer }
-:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px }
-.icon {
-  display: block; width: 19px; height: 19px;
-  fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
-}
-.wrap { width: min(1190px, 84%); margin-inline: auto }
-.bar, nav, .brand, .tools, .source, .actions, .button, .kicker, .element, figcaption, footer div, footer a {
-  display: flex; align-items: center;
-}
-.top { background: #071314; border-bottom: 1px solid #d2b77b42 }
-.bar { height: 68px; justify-content: space-between; gap: 20px }
-.brand { gap: 11px; font: 2rem/1 var(--brush) }
-.brand img { width: 34px }
-nav { gap: 48px; font-weight: 600; font-size: .95rem }
-.tools, footer { font-size: .9rem; color: var(--muted) }
-.source, footer a { gap: 5px }
-.source .icon, footer .icon { width: 16px; height: 16px }
-.tools { gap: 15px }
-.tool { display: grid; place-items: center; width: 44px; height: 44px; color: var(--paper) }
+button { cursor: pointer; background: none; padding: 0; border: 0; font: inherit; color: inherit }
+a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation }
+:focus-visible { outline: 3px solid #e69236; outline-offset: 4px }
+::selection { color: white; background: #913421 }
+.icon { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none }
+.wrap { width: min(86%, 1232px); margin-inline: auto }
+.bar, nav, .tools, .source, .actions, .play, .trailer, .viewer-bar, .film-tools, footer .wrap, footer a, .start .wrap { display: flex; align-items: center }
+header { background: #102421; color: var(--paper) }
+.bar { height: 66px; gap: 64px }
+.brand { font: 2.3rem/1 var(--brush); white-space: nowrap }
+nav { gap: 36px }
+nav a, .source, footer a { display: inline-flex; align-items: center; min-height: 44px; gap: 4px }
+nav a, .source { font-size: .96rem; font-weight: 500 }
+.tools { gap: 24px; margin-left: auto }
+.tool { display: inline-grid; place-items: center; width: 44px; height: 44px; flex: none }
 #sound { margin-right: -10px }
-.tool:hover, .top a:hover, footer a:hover { color: var(--gold) }
-.tool[data-playing] :is(.play, .volume-x), .tool:not([data-playing]) :is(.pause, .volume-2) { display: none }
-
-.hero {
-  isolation: isolate; position: relative; display: grid; align-items: center;
-  min-height: clamp(490px, 42vw, min(72svh, 810px)); background: #06181e;
-  border-bottom: 1px solid #b68e55;
+.tool .on, .tool.playing .off { display: none }
+.tool.playing .on { display: inline }
+.bar a:hover, .tool:hover, footer a:hover { color: var(--gold) }
+.hero { position: relative; isolation: isolate; height: min(44.44vw, 76svh); min-height: 470px; background: var(--paper); color: var(--ink) }
+.hero-art { position: absolute; inset: 0; height: 100%; object-fit: cover; object-position: 50% 36%; z-index: -1 }
+.hero-copy { height: 100%; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding-bottom: 2% }
+h1 { font: 10.75rem/1.1 var(--brush); margin-left: -.075em }
+.hook { font: 700 1.7rem/1.5 var(--serif); margin-top: 13px }
+.stakes { margin-top: 7px; font-size: 1.06rem }
+.actions { gap: 30px; margin-top: 34px }
+.play, .trailer { justify-content: center; gap: 10px; min-height: 52px; font-weight: 650; font-size: 1.04rem }
+.play { background: var(--seal); color: #fffaf0; padding: 0 26px; border-radius: 3px; transition: background-color .2s ease }
+.play:hover { background: #842619 }
+.play .icon, .trailer .icon { width: 1.4em; height: 1.4em }
+.trailer span { font: .9rem/1 system-ui, sans-serif; color: #1c3932; font-variant-numeric: tabular-nums }
+.trailer:hover { color: var(--seal) }
+.combat { padding: 60px 0 104px }
+h2, h3 { font: 700 2.3rem/1.35 var(--serif) }
+.brush { font: 3.1rem/1.25 var(--brush); display: flex; align-items: center; gap: 30px; margin: 0 0 46px }
+.brush::after { content: ""; flex: 1; height: 1px; background: var(--line) }
+.fight { display: grid; grid-template-columns: 1.8fr 1fr; align-items: center; column-gap: 7% }
+.fight + .fight { margin-top: 90px }
+.fight:nth-of-type(odd) .reel { order: -1 }
+.fight:nth-of-type(even) { grid-template-columns: 1fr 1.8fr }
+.fight h3 { display: flex; align-items: center; gap: .48em; font-size: 2.25rem }
+.fight p { color: #d2dfd8 }
+.copy p { font-size: 1.04rem; line-height: 1.95; max-width: 30em; margin-top: 16px; text-wrap: pretty }
+.stamp { font: 600 1.12rem/1.6 var(--serif); min-width: 1.7em; padding-inline: .35em; text-align: center; color: var(--gold); border: 1px solid; border-radius: 2px; flex: none }
+.forest .stamp { color: #a9d4a2 }
+.void .stamp { color: #a4d5eb }
+.reel, .screen { position: relative; display: block; aspect-ratio: 16/9; background: #10211d; overflow: hidden }
+.reel video { height: 100%; object-fit: cover }
+.film-tools, .screen .tool { position: absolute; right: 10px; bottom: 10px; color: white; background-color: #071512cf; border-radius: 3px }
+.film-tools .tool, .screen .tool { width: 40px; height: 40px }
+.film-tools .tool:focus-visible { outline-offset: -3px }
+#systems { background: #f8f5ed; color: var(--ink); padding: 76px 0 86px }
+#systems h2 { margin-bottom: 36px }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px 35px; border-bottom: 1px solid #18393336; margin-bottom: 36px }
+.tabs button { min-height: 46px; border-bottom: 3px solid transparent; padding: 0 6px 8px; font-size: 1.08rem }
+.tabs button:hover { color: var(--seal) }
+.tabs [aria-selected="true"] { color: var(--seal); border-color: currentColor; font-weight: 700 }
+.panel { display: grid; align-items: center; gap: 7%; grid-template-columns: 1fr 1.8fr }
+.panel + .panel { margin-top: 36px }
+.tabs:not([hidden]) ~ .panel { margin: 0 }
+.panel h3 { font-size: 1.85rem }
+.screen { cursor: zoom-in }
+.screen:hover .tool { color: var(--gold) }
+.start { padding: 64px 0; background: var(--pine) }
+.start .wrap { gap: 24px; justify-content: space-between }
+.start h2 { font-size: 1.85rem }
+.start p { color: #c7dcd2; margin-top: 10px }
+.start .play { flex: none; color: var(--ink); background: var(--gold) }
+.start .play:hover { background: #f9d7a1 }
+footer { font-size: .9rem; color: #c4d6cf }
+footer .wrap { gap: 30px; min-height: 82px }
+.back { margin-left: auto; justify-content: center; width: 44px }
+dialog { width: min(94%,1280px); max-width: none; max-height: 96dvh; padding: 0; background: #102421; color: var(--paper); border: 0 }
+dialog::backdrop { background: #02100ee8 }
+.viewer-bar { justify-content: space-between; padding: 2px 6px 2px 16px }
+dialog video, dialog img { object-fit: contain; max-height: calc(96dvh - 50px); background: #071411 }
+html:has(dialog[open]) { overflow: hidden }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth } }
+@media (min-width: 1700px) {
+  .hero .wrap, header .wrap { width: 82% }
+  h1 { font-size: 12.25rem }
 }
-.hero-art { position: absolute; z-index: -2; inset: 0; height: 100%; object-fit: cover; object-position: 57% center }
-.hero .wrap { padding-block: 44px; text-shadow: 0 2px 5px #071319 }
-.kicker { gap: 13px; color: var(--gold); font-size: .98rem; font-weight: 600 }
-.kicker span, figcaption span::before { width: 6px; height: 6px; transform: rotate(45deg); background: currentColor }
-.kicker::before { content: ""; width: 32px; height: 1px; background: currentColor }
-h1 { font: 10rem/1.12 var(--brush); margin: 4px 0 8px -.05em }
-.tagline { font: bold 1.52rem/1.6 "Songti SC", SimSun, serif; color: var(--gold) }
-.pitch { margin-top: 9px; color: #ecf1eb; font-size: 1.05rem }
-.actions { margin-top: 30px; gap: 16px; flex-wrap: wrap; text-shadow: none }
-.button {
-  min-height: 50px; gap: 10px; justify-content: center; padding: 9px 24px;
-  font-weight: 700; border: 1px solid; border-radius: 2px;
+@media (max-width: 1240px), (max-height: 740px) {
+  h1 { font-size: 8.5rem }
+  .hero-copy { padding-bottom: 4% }
+  .hook { font-size: 1.5rem; margin-top: 6px }
+  .stakes { font-size: 1rem }
+  .actions { gap: 24px; margin-top: 23px }
+  .play, .trailer { font-size: .98rem; min-height: 48px; gap: 8px }
+  .play { padding-inline: 20px }
+  .combat { padding-top: 46px }
+  .brush { font-size: 2.75rem; margin-bottom: 34px }
 }
-.primary { background: var(--gold); border-color: #ffe9b3; color: #20180f; box-shadow: 0 3px #a3642e }
-.primary .icon { fill: currentColor; width: 16px }
-.secondary { background: #071618cb; border-color: #adc1ae91; box-shadow: 0 3px #0004 }
-.primary:hover { background: #ffe6b2 }
-.secondary:hover { color: var(--gold); border-color: currentColor }
-.button:active { transform: translateY(2px); box-shadow: none }
-
-.section { padding-block: 54px 72px }
-h2 {
-  display: flex; align-items: center; justify-content: center; gap: 26px;
-  font: 3.2rem/1.18 var(--brush); text-align: center; margin-bottom: 46px;
-}
-h2::before, h2::after {
-  content: ""; width: 84px; height: 1px; background: #a98c56;
-  box-shadow: 14px 0 #a98c56; border-right: 0;
-}
-h2::after { transform: rotate(180deg) }
-.tactic {
-  display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
-  align-items: center; gap: 7%; padding-block: 54px; border-top: 1px solid var(--line);
-}
-.forest-march { --accent: #93e0b7; padding-top: 0; border: 0 }
-.iron-forge { --accent: var(--gold); grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr) }
-.fire-cinders { --accent: #ff9875; padding-bottom: 0 }
-.tactic:not(.iron-forge) figure { grid-column: 1; grid-row: 1 }
-.element { gap: 15px; color: var(--accent); font-weight: 600; font-size: .9rem }
-.element span {
-  font: 1.62rem/36px var(--brush); width: 36px; text-align: center; border: 1px solid;
-  outline: 1px solid; outline-offset: -4px;
-}
-.tactic h3 { margin: 18px 0; font: 3.5rem/1.1 var(--brush) }
-.lead { margin-bottom: 8px; font-size: 1.1rem; font-weight: 700; color: var(--accent) }
-.copy > p:last-child, .chapters p, .note { color: var(--muted); text-wrap: pretty }
-figure { border: 1px solid var(--line); background: #0e2222 }
-figcaption { padding-inline: 16px 4px; color: var(--muted); font-size: .86rem; min-height: 44px }
-figcaption span { margin-right: auto; display: flex; align-items: center; gap: 10px }
-figcaption span::before { content: ""; color: var(--accent) }
-#systems { background: #102425; border-block: 1px solid var(--line) }
-.chapters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px }
-.still { display: block; position: relative; border: 1px solid #435d55 }
-.still:hover { border-color: var(--gold) }
-.still .icon { position: absolute; right: 0; bottom: 0; background: var(--night); width: 34px; height: 34px; padding: 8px }
-.chapters h3 { font-size: 1.45rem; margin: 15px 0 6px }
-.chapters h3 span { font: 1.2rem Georgia, serif; color: var(--gold); margin-right: 12px }
-#trailer { max-width: 960px }
-#trailer video { aspect-ratio: 16 / 9; object-fit: cover; background: #081516 }
-.note { font-size: .87rem }
-footer { border-top: 1px solid var(--line); padding-block: 24px }
-footer div { gap: 24px; flex-wrap: wrap }
-footer a:last-child { margin-left: auto }
-dialog { width: min(95%, 1480px); border: none; padding: 0; background: transparent; color: var(--paper) }
-dialog::backdrop { background: #030c0df5 }
-dialog button { margin-left: auto }
-dialog img, dialog video { max-height: 78dvh; object-fit: contain }
-body:has(dialog[open]) { overflow: hidden }
-
-@media (min-width: 1800px) {
-  .hero .wrap { width: 80%; max-width: 1640px }
-}
-@media (max-width: 1150px) {
+@media (max-width: 1080px) {
   .wrap { width: 90% }
-  .hero::before { content: ""; position: absolute; inset: 0 50% 0 0; z-index: -1; background: #02131840 }
-  .hero-art { object-position: 48% center }
-  h1 { font-size: 8rem }
-  .tactic { gap: 4% }
-  .tactic h3 { font-size: 2.8rem; margin: 12px 0 }
-  .chapters { gap: 20px }
-  nav { gap: 28px }
+  .hero { min-height: 410px }
+  .hero-art { object-position: 12% 36% }
+  .trailer span { display: none }
+  .fight, .fight:nth-of-type(even), .panel { column-gap: 4%; grid-template-columns: 1.45fr 1fr }
+  .fight:nth-of-type(even), .panel { grid-template-columns: 1fr 1.45fr }
+  .copy p { font-size: .98rem; margin-top: 10px; line-height: 1.8 }
+  .fight h3 { font-size: 1.8rem }
+  .fight + .fight { margin-top: 60px }
 }
-@media (max-width: 900px) {
-  .tactic, .iron-forge { grid-template-columns: minmax(0, 1fr); gap: 22px; padding-block: 36px }
-  .tactic:not(.iron-forge) figure { grid-area: auto }
-  .tactic:first-of-type { padding-top: 0 }
-  .tactic:last-of-type { padding-bottom: 0 }
-  .chapters { grid-template-columns: minmax(0, 1fr); gap: 38px }
-  .chapters article { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; align-content: center }
-  .chapters h3 { margin-top: 0; align-self: end }
-  .still { grid-row: span 2; align-self: center }
-  .pitch { font-size: .96rem }
-  .tagline { font-size: 1.32rem }
-  .button { padding-inline: 16px }
-  .actions { gap: 12px }
+@media (max-width: 930px) {
+  .bar { height: 60px }
+  .hero { min-height: 334px }
+  .hero-copy { padding-bottom: 4% }
+  h1 { font-size: 7rem }
+  .hook { font-size: 1.26rem }
+  .stakes { line-height: 1.6; font-size: .91rem }
+  .actions { gap: 20px; margin-top: 18px }
+  .trailer { background: #fff6e5e8; padding-inline: 12px; border-radius: 3px }
+  .fight, .fight:nth-of-type(even), .panel { grid-template-columns: 1fr; gap: 22px }
+  .fight:nth-of-type(odd) .reel { order: 0 }
+  .copy p { max-width: none; font-size: 1rem }
+  .copy p + p { margin-top: 6px }
+  .wrap:not(.bar, .hero-copy) { max-width: 710px }
+  .combat, #systems { padding-block: 46px 60px }
+  .start { padding: 42px 0 }
 }
-@media (max-width: 720px) {
-  .bar { height: 56px; gap: 8px }
-  .brand { font-size: 1.55rem; gap: 6px }
-  .brand img { width: 26px }
-  nav { gap: 14px; font-size: .81rem }
-  .source { display: none }
-  .hero { background: #05151b; min-height: 0; padding-top: min(61vw, 340px); text-align: center }
-  .hero-art { height: min(68vw, 376px); object-position: 89% 50% }
-  .hero::before { inset: 0; background: none; top: min(53vw, 300px); height: min(15vw, 76px); box-shadow: inset 0 -32px 25px -16px #05151b }
-  .hero .wrap { padding-block: 0 36px }
-  .kicker, .hero .actions { justify-content: center }
-  .kicker { font-size: .8rem; gap: 10px }
-  .kicker::after { content: ""; width: 32px; height: 1px; background: currentColor }
-  h1 { font-size: 5.8rem; margin: 2px 0 7px }
-  .tagline { font-size: 1.2rem }
-  .actions { margin-top: 20px; gap: 10px }
-  .button { font-size: .92rem; gap: 7px; min-height: 46px; padding-inline: 14px }
-  .section { padding-block: 34px 42px }
-  h2 { font-size: 2.35rem; margin-bottom: 26px }
-  h2::before, h2::after { width: 32px }
-  .chapters article { display: block }
-  .chapters h3 { margin-top: 10px }
-  .tactic h3 { font-size: 2.4rem }
-  .lead { font-size: 1.02rem }
-  .copy > p:last-child, .chapters p { font-size: .96rem }
-  footer div { gap: 12px }
+@media (max-width: 740px) {
+  .bar { height: 56px; gap: 28px }
+  .brand { font-size: 1.85rem }
+  nav { gap: 22px }
+  .tools { gap: 10px }
+  .hero { height: auto; min-height: 0; text-align: center }
+  .hero-art { position: relative; object-position: 60% 50%; height: min(80vw,420px,54svh) }
+  .hero-copy { height: auto; align-items: center; padding: 24px 0 28px }
+  h1 { position: absolute; top: 20px; left: 5%; margin: 0; font-size: 5.5rem; line-height: 1; writing-mode: vertical-rl; text-shadow: 0 0 10px #fcf3df }
+  .hook { margin-top: 0; font-size: 1.4rem }
+  .stakes { margin-top: 4px; font-size: .96rem }
+  .trailer { padding: 0; background: none }
+  .trailer span { display: inline }
+  .actions { gap: 25px; margin-top: 18px }
+  .play, .trailer { font-size: 1rem }
+  .combat, #systems { padding-block: 35px 46px }
+  .brush { font-size: 2.35rem; gap: 18px; margin-bottom: 25px }
+  .fight { gap: 20px }
+  .fight + .fight { margin-top: 44px; padding-top: 36px; border-top: 1px solid var(--line) }
+  .fight h3, .panel h3, .start h2 { font-size: 1.55rem }
+  .stamp { font-size: .97rem }
+  .film-tools, .screen .tool { bottom: 6px; right: 6px }
+  #systems h2 { font-size: 1.85rem; margin-bottom: 16px }
+  .tabs { justify-content: space-between; gap: 8px; margin-bottom: 18px }
+  .tabs button { font-size: 1rem; padding: 0 10px 4px }
+  .tabs:not([hidden]) ~ .panel h3 { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
+  .start .wrap { flex-direction: column; text-align: center }
+  .start p { font-size: .94rem; max-width: 20em }
+  footer .wrap { gap: 16px; min-height: 68px; font-size: .83rem }
 }
-@media (max-width: 390px) {
-  .wrap { width: calc(100% - 30px) }
-  .bar { gap: 4px }
-  nav { gap: 10px }
-  .brand img { display: none }
-  .pitch { font-size: .85rem }
-  .button { padding-inline: 10px; font-size: .88rem }
-  .tagline { font-size: 1.1rem }
+@media (max-width: 490px) {
+  nav a, .source { font-size: .85rem }
+  .source .icon { display: none }
+  .bar { gap: 19px }
+  nav { gap: 16px }
+  .tools { gap: 5px }
+  #sound { margin-right: -7px }
+  h1 { font-size: 4.15rem }
 }
-@media (prefers-reduced-motion: no-preference) {
-  html { scroll-behavior: smooth }
+@media (max-width: 360px) {
+  .bar { gap: 12px }
+  nav { gap: 11px }
+  .brand { font-size: 1.58rem }
+  .trailer span { display: none }
+  .stakes, .copy p { font-size: .91rem }
+  h1 { font-size: 3.55rem }
+  footer .wrap { gap: 11px }
+  .tabs button { padding-inline: 6px }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .bar { height: 48px }
+  .hero { min-height: 220px; height: calc(100svh - 94px); max-height: 390px; text-align: left }
+  .hero-art { position: absolute; width: 100%; height: 100%; object-position: 12% 28% }
+  .hero-copy { align-items: flex-start; height: 100%; padding: 0 0 12px }
+  h1 { position: static; margin-left: -.075em; font-size: 5rem; line-height: 1; writing-mode: horizontal-tb }
+  .hook { font-size: 1.05rem; margin-top: 7px }
+  .stakes { font-size: .85rem; max-width: 16em }
+  .actions { gap: 10px; margin-top: 12px }
+  .hero .play, .trailer { min-height: 42px; padding-inline: 10px; font-size: .9rem; gap: 6px }
+  .trailer { background: #fff6e5ec }
+  .trailer span { display: none }
+  .combat { padding-top: 17px }
+}
+@media (orientation: landscape) and (max-width: 660px) {
+  .hero { height: calc(100svh - 88px) }
+  .hero-art { object-position: 6% 35% }
+  h1 { font-size: 4.1rem }
+  .stakes { max-width: 13em }
 }
