@@ -1,3 +1,7 @@
+if (location.search === '?from=huangyuan-site') {
+  history.replaceState(null, '', location.pathname + location.hash);
+}
+
 const viewer = document.querySelector('#viewer');
 const showMedia = typeof viewer.showModal === 'function';
 const movie = viewer.querySelector('video');
